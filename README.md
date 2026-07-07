@@ -67,6 +67,7 @@ http://127.0.0.1:8010
 - 补件闭环：风险点可转补件，工作台支持导入补件材料并生成补件版案件进入重审队列。
 - 生产批次控制：支持批次取消未开始任务、只重试失败任务、worker 心跳、provider RPM 粗粒度限流和批次成本摘要。
 - 治理中心：工作台将评测、审计、RAG 检索测试和系统运行指标从案件复核详情中拆出，集中展示风险识别 Precision/Recall、证据覆盖率、RAG Recall/MRR、LLM fallback 和 worker 指标。
+- POC 人审对比评测：治理页支持展示人工基线与 Copilot 辅助的耗时、风险召回、证据正确率和报告修改率对比；样例数据仅用于演示评测方法，不代表真实生产结论。
 - 轻量 RBAC/审计：Demo 通过请求头模拟 operator/role，案件导入、人审、批次、补件重审等关键动作写入 JSONL 审计日志。
 - Eval：输出 precision、recall、guardrail failures、trace event 数量、证据覆盖率、外部核验异常数、复核任务数、电话核验问题数。
 
@@ -103,6 +104,8 @@ uvicorn credit_review.api:app --host 127.0.0.1 --port 8010
 - `POST /batches/{batch_id}/retry-failed`
 - `GET /eval/summary`
 - `GET /eval/cases`
+- `GET /poc-eval/summary`
+- `POST /poc-eval/observations`
 - `GET /audit`
 - `GET /auth/session`
 - `GET /ops/metrics`
@@ -207,6 +210,7 @@ python scripts/build_milvus_index.py
 python scripts/evaluate_retrieval.py
 python scripts/evaluate_risk_signal_rag.py
 python scripts/benchmark_rag.py
+python -m credit_review.cli poc-eval --output workspace/poc_eval_report.json
 ```
 
 ## Milvus RAG

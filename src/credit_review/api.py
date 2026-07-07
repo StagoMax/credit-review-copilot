@@ -22,6 +22,7 @@ from .fact_tools import CreditFactTools
 from .feedback import append_feedback, apply_feedback_overlay, list_feedback
 from .llm_client import load_llm_config
 from .policies import list_policies, retrieval_backend_status, retrieve_policies
+from .poc_eval import record_observation, summarize_poc_eval
 from .rag_eval import load_risk_signal_rag_report
 from .run_history import get_run_record, list_run_records, load_run_report, load_run_state, save_run_record
 from .sample_data import get_sample_case
@@ -76,6 +77,19 @@ class SupplementImportRequest(BaseModel):
     operator: str = "demo_reviewer"
     role: str = "credit_reviewer"
     auto_run: bool = False
+
+
+class PocEvalObservationRequest(BaseModel):
+    case_id: str
+    mode: str
+    reviewer: str = "demo_reviewer"
+    elapsed_seconds: float = 0
+    detected_categories: list[str] = []
+    evidence_correct_count: int = 0
+    evidence_total_count: int = 0
+    report_edit_ratio: float = 0
+    note: str = ""
+    source: str = "manual_poc"
 
 if FastAPI is None:  # pragma: no cover
     app = None
@@ -243,6 +257,30 @@ else:
     @app.get("/eval/cases")
     def eval_cases() -> list[dict]:
         return _evaluation_cases()
+
+    @app.get("/poc-eval/summary")
+    def poc_eval_summary(include_sample: bool = True) -> dict:
+        return summarize_poc_eval(include_sample=include_sample)
+
+    @app.post("/poc-eval/observations")
+    def poc_eval_observation(request: PocEvalObservationRequest) -> dict:
+        try:
+            record = record_observation(request.model_dump())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        append_audit_event(
+            event_type="poc_eval_observation_recorded",
+            operator=request.reviewer,
+            role="poc_evaluator",
+            case_id=request.case_id,
+            summary="记录 POC 人审对比评测观测。",
+            metadata={
+                "mode": request.mode,
+                "elapsed_seconds": request.elapsed_seconds,
+                "detected_categories": request.detected_categories,
+            },
+        )
+        return {"record": record, "summary": summarize_poc_eval(include_sample=True)}
 
     @app.get("/history")
     def history(limit: int = 50) -> list[dict]:

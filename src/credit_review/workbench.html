@@ -279,6 +279,7 @@
     }
     .metric span { display: block; color: var(--muted); font-size: 11px; line-height: 1.2; }
     .metric strong { display: block; margin-top: 4px; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .metric small { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
 
     .empty {
       min-height: 170px;
@@ -611,6 +612,7 @@
       queueStatus: null,
       evalSummary: null,
       evalCases: null,
+      pocEval: null,
       auditEvents: null,
       opsMetrics: null,
       authSession: null,
@@ -1281,6 +1283,7 @@
       else if (state.activeNav === 'governance') {
         state.evalSummary = null;
         state.evalCases = null;
+        state.pocEval = null;
         state.opsMetrics = null;
         state.auditEvents = null;
         state.ragEval = null;
@@ -1332,6 +1335,7 @@
       const box = $('navList');
       const items = [
         { key: 'eval', title: '评测指标', meta: '风险识别、证据引用、RAG 与 fallback' },
+        { key: 'poc', title: 'POC 对比', meta: '人工基线 vs Copilot 辅助的耗时和质量' },
         { key: 'audit', title: '审计日志', meta: '导入、人审、补件、批次操作追踪' },
         { key: 'rag', title: 'RAG 检索', meta: '政策库状态、手动检索、检索评测' },
         { key: 'ops', title: '系统运行', meta: '队列、worker、模型路由和权限模拟' },
@@ -2019,6 +2023,7 @@
     function governanceTitle(view) {
       return {
         eval: '评测指标',
+        poc: 'POC 人审对比',
         audit: '审计日志',
         rag: 'RAG 检索治理',
         ops: '系统运行状态'
@@ -2045,6 +2050,16 @@
           return;
         }
         box.innerHTML = auditBodyHtml();
+        return;
+      }
+      if (state.governanceView === 'poc') {
+        if (!state.pocEval) {
+          box.innerHTML = '<div class="loading">读取 POC 人审对比中...</div>';
+          loadGovernancePoc();
+          return;
+        }
+        box.innerHTML = pocEvalBodyHtml();
+        bindPocEvalForm();
         return;
       }
       if (state.governanceView === 'rag') {
@@ -2086,6 +2101,18 @@
         if (state.activeNav === 'governance' && state.governanceView === 'audit') renderGovernance();
       } catch (err) {
         $('risks').innerHTML = `<div class="empty">审计日志读取失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadGovernancePoc() {
+      try {
+        state.pocEval = await fetchJson('/poc-eval/summary');
+        if (state.activeNav === 'governance' && state.governanceView === 'poc') {
+          renderRunSummary();
+          renderGovernance();
+        }
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">POC 人审对比读取失败：${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -2392,6 +2419,19 @@
       return Number.isFinite(num) ? num.toFixed(3) : String(value);
     }
 
+    function formatPercent(value) {
+      if (value === null || value === undefined || value === '') return '-';
+      const num = Number(value);
+      return Number.isFinite(num) ? `${(num * 100).toFixed(1)}%` : String(value);
+    }
+
+    function signedScore(value) {
+      if (value === null || value === undefined || value === '') return '-';
+      const num = Number(value);
+      if (!Number.isFinite(num)) return String(value);
+      return `${num >= 0 ? '+' : ''}${num.toFixed(3)}`;
+    }
+
     function renderPolicyScoreTags(policy) {
       return `
         <div class="score-row">
@@ -2575,7 +2615,7 @@
             <h3>信息边界</h3>
             <div class="item-list">
               <div class="task-row"><strong>案件级</strong><p>报告、证据、事实、政策引用、任务、Trace。</p></div>
-              <div class="task-row"><strong>系统级</strong><p>评测、审计、RAG 检索测试、队列、worker、权限模拟。</p></div>
+              <div class="task-row"><strong>系统级</strong><p>离线评测、POC 人审对比、审计、RAG 检索测试、队列、worker、权限模拟。</p></div>
             </div>
           </div>
         `;
@@ -3047,6 +3087,159 @@ LIMIT 8`;
           <p class="muted">识别：${escapeHtml((item.predicted || []).map((x) => categoryText[x] || x).join('、') || '-')}</p>
         </div>
       `;
+    }
+
+    function pocEvalBodyHtml() {
+      const report = state.pocEval || {};
+      const human = report.modes?.human_baseline || {};
+      const copilot = report.modes?.copilot_assisted || {};
+      const comparison = report.comparison || {};
+      const rows = report.case_rows || [];
+      return `
+        <div class="detail-block">
+          <h3>POC 对比结论</h3>
+          <div class="fact-grid">
+            ${kv('观测样本', `${report.observation_count || 0} 条`)}
+            ${kv('样例/人工录入', `${report.sample_observation_count || 0}/${report.manual_observation_count || 0}`)}
+            ${kv('平均节省时间', comparison.time_saved_seconds === null || comparison.time_saved_seconds === undefined ? '-' : `${Math.round(comparison.time_saved_seconds)} 秒`)}
+            ${kv('节省比例', formatPercent(comparison.time_saved_rate))}
+            ${kv('速度倍数', comparison.speedup ? `${comparison.speedup.toFixed(2)}x` : '-')}
+            ${kv('Recall 提升', signedScore(comparison.recall_lift))}
+            ${kv('证据正确率提升', signedScore(comparison.evidence_accuracy_lift))}
+            ${kv('报告修改率下降', signedScore(comparison.report_edit_reduction))}
+          </div>
+          <p class="muted">${escapeHtml(report.note || '')}</p>
+        </div>
+        <div class="detail-block">
+          <h3>人工基线 vs Copilot 辅助</h3>
+          <div class="summary-grid">
+            ${renderPocModeCard('人工基线', human)}
+            ${renderPocModeCard('Copilot 辅助', copilot)}
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>案例级对账</h3>
+          <div class="item-list">
+            ${rows.length ? rows.map(renderPocCaseRow).join('') : '<div class="empty">暂无 POC 观测记录。</div>'}
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>录入一条 POC 观测</h3>
+          <p class="muted">用于演示评测方法：同一案件分别记录人工基线与 Copilot 辅助结果，比较耗时、风险召回、证据正确率和报告修改量。</p>
+          <div class="lookup-row">
+            <select id="pocCaseId">${pocCaseOptions()}</select>
+            <select id="pocMode">
+              <option value="copilot_assisted">Copilot 辅助</option>
+              <option value="human_baseline">人工基线</option>
+            </select>
+          </div>
+          <div class="lookup-row">
+            <input id="pocElapsed" type="number" min="0" value="300" placeholder="耗时秒数">
+            <input id="pocDetected" value="income_consistency,cashflow_anomaly" placeholder="识别风险类别，逗号分隔">
+          </div>
+          <div class="lookup-row">
+            <input id="pocEvidenceCorrect" type="number" min="0" value="2" placeholder="证据正确数">
+            <input id="pocEvidenceTotal" type="number" min="0" value="2" placeholder="证据总数">
+          </div>
+          <div class="lookup-row">
+            <input id="pocEditRatio" type="number" min="0" max="1" step="0.01" value="0.20" placeholder="报告修改率 0-1">
+            <input id="pocReviewer" value="demo_reviewer" placeholder="评测人">
+          </div>
+          <textarea id="pocNote" placeholder="备注，可留空。"></textarea>
+          <div class="action-row">
+            <button class="primary" id="pocSubmitButton">保存观测</button>
+          </div>
+          <div id="pocSubmitResult"></div>
+        </div>
+        ${renderDebugJson('查看 POC 评测 JSON', report)}
+      `;
+    }
+
+    function renderPocModeCard(title, data) {
+      return `
+        <div class="metric">
+          <span>${escapeHtml(title)}</span>
+          <strong>${escapeHtml(data.observation_count || 0)} 条</strong>
+          <small>
+            耗时 ${escapeHtml(data.avg_elapsed_seconds ? formatElapsed(Math.round(data.avg_elapsed_seconds)) : '-')}
+            · P ${escapeHtml(formatScore(data.avg_precision))}
+            · R ${escapeHtml(formatScore(data.avg_recall))}
+            · 证据 ${escapeHtml(formatScore(data.avg_evidence_accuracy))}
+          </small>
+        </div>
+      `;
+    }
+
+    function renderPocCaseRow(row) {
+      return `
+        <div class="task-row">
+          <strong>${escapeHtml(row.case_id)}</strong>
+          <p class="muted">预期风险：${escapeHtml((row.expected_categories || []).map((item) => categoryText[item] || item).join('、') || '无')}</p>
+          <div class="summary-grid">
+            ${renderPocCaseMode('人工', row.human_baseline)}
+            ${renderPocCaseMode('Copilot', row.copilot_assisted)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPocCaseMode(label, item) {
+      if (!item) return `<div class="metric"><span>${escapeHtml(label)}</span><strong>-</strong><small>暂无观测</small></div>`;
+      return `
+        <div class="metric">
+          <span>${escapeHtml(label)}${item.is_sample ? ' · 样例' : ''}</span>
+          <strong>${escapeHtml(formatElapsed(Math.round(item.elapsed_seconds || 0)))}</strong>
+          <small>
+            P ${escapeHtml(formatScore(item.precision))}
+            · R ${escapeHtml(formatScore(item.recall))}
+            · 证据 ${escapeHtml(formatScore(item.evidence_accuracy))}
+            ${item.false_negative?.length ? ` · 漏 ${escapeHtml(item.false_negative.length)}` : ''}
+          </small>
+        </div>
+      `;
+    }
+
+    function pocCaseOptions() {
+      const caseIds = (state.cases || []).map((item) => item.case_id);
+      const fallback = ['case_income_mismatch', 'case_invoice_qr_mismatch', 'case_normal_salary', 'case_purpose_mismatch', 'case_verified_but_logic_suspicious'];
+      const ids = [...new Set(caseIds.length ? caseIds : fallback)].slice(0, 80);
+      return ids.map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(caseDisplayName(id))} · ${escapeHtml(id)}</option>`).join('');
+    }
+
+    function bindPocEvalForm() {
+      const button = $('pocSubmitButton');
+      if (!button) return;
+      button.addEventListener('click', submitPocObservation);
+    }
+
+    async function submitPocObservation() {
+      const detected = ($('pocDetected').value || '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
+      const payload = {
+        case_id: $('pocCaseId').value,
+        mode: $('pocMode').value,
+        reviewer: $('pocReviewer').value || 'demo_reviewer',
+        elapsed_seconds: Number($('pocElapsed').value || 0),
+        detected_categories: detected,
+        evidence_correct_count: Number($('pocEvidenceCorrect').value || 0),
+        evidence_total_count: Number($('pocEvidenceTotal').value || 0),
+        report_edit_ratio: Number($('pocEditRatio').value || 0),
+        note: $('pocNote').value || '',
+      };
+      $('pocSubmitResult').innerHTML = '<div class="loading">保存中...</div>';
+      try {
+        const body = await fetchJson('/poc-eval/observations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        state.pocEval = body.summary;
+        renderGovernance();
+      } catch (err) {
+        $('pocSubmitResult').innerHTML = `<div class="empty">保存失败：${escapeHtml(err.message)}</div>`;
+      }
     }
 
     async function renderAuditDetail() {
