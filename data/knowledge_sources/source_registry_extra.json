@@ -1,0 +1,146 @@
+[
+  {
+    "source_id": "reg_fixed_asset_loan_2024",
+    "title": "固定资产贷款管理办法公开监管摘要",
+    "source_type": "public_regulation_summary",
+    "source_url": "https://www.nfra.gov.cn/cn/view/pages/rulesDetail.html?docId=1151060",
+    "file": "data/knowledge_sources/public/reg_fixed_asset_loan_2024.md",
+    "product_scope": ["fixed_asset_loan", "business_loan"],
+    "license_note": "Public regulator document summarized for demo RAG; not a full reproduction."
+  },
+  {
+    "source_id": "reg_consumer_finance_company_2024",
+    "title": "消费金融公司管理办法公开监管摘要",
+    "source_type": "public_regulation_summary",
+    "source_url": "https://www.nfra.gov.cn/cn/view/pages/rulesDetail.html?docId=1155386",
+    "file": "data/knowledge_sources/public/reg_consumer_finance_company_2024.md",
+    "product_scope": ["consumer_loan", "personal_loan"],
+    "license_note": "Public regulator document summarized for demo RAG; not a full reproduction."
+  },
+  {
+    "source_id": "reg_credit_business_management",
+    "title": "征信业务管理办法公开摘要",
+    "source_type": "public_regulation_summary",
+    "source_url": "https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/202112/t20211202_442983.html",
+    "file": "data/knowledge_sources/public/reg_credit_business_management.md",
+    "product_scope": ["personal_loan", "sme_loan", "credit_report"],
+    "license_note": "Public regulation summarized for demo RAG; not a full reproduction."
+  },
+  {
+    "source_id": "reg_credit_reporting_regulation",
+    "title": "征信业管理条例公开摘要",
+    "source_type": "public_regulation_summary",
+    "source_url": "https://www.gov.cn/",
+    "file": "data/knowledge_sources/public/reg_credit_reporting_regulation.md",
+    "product_scope": ["personal_loan", "sme_loan", "credit_report"],
+    "license_note": "Public regulation summarized for demo RAG; not a full reproduction."
+  },
+  {
+    "source_id": "public_bank_product_materials",
+    "title": "公开银行贷款产品材料要求归纳",
+    "source_type": "public_product_summary",
+    "source_url": "public-bank-websites://loan-product-pages",
+    "file": "data/knowledge_sources/public/public_bank_product_materials.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan", "renovation_loan"],
+    "license_note": "Summary of common public bank product page requirements for demo RAG."
+  },
+  {
+    "source_id": "sop_application_intake",
+    "title": "申请受理与案件分流 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-application-intake",
+    "file": "data/knowledge_sources/synthetic_sop/sop_application_intake.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_material_checklist",
+    "title": "信贷申请材料清单与补件 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-material-checklist",
+    "file": "data/knowledge_sources/synthetic_sop/sop_material_checklist.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_product_eligibility",
+    "title": "产品准入与基础规则 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-product-eligibility",
+    "file": "data/knowledge_sources/synthetic_sop/sop_product_eligibility.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_phone_verification",
+    "title": "电话核验问题库 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-phone-verification",
+    "file": "data/knowledge_sources/synthetic_sop/sop_phone_verification.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_sme_due_diligence",
+    "title": "小微经营贷贷前尽调 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-sme-due-diligence",
+    "file": "data/knowledge_sources/synthetic_sop/sop_sme_due_diligence.md",
+    "product_scope": ["sme_loan", "working_capital"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_business_cashflow",
+    "title": "小微经营现金流分析 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-business-cashflow",
+    "file": "data/knowledge_sources/synthetic_sop/sop_business_cashflow.md",
+    "product_scope": ["sme_loan", "working_capital"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_tax_social_security",
+    "title": "个税社保公积金辅助核验 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-tax-social-security",
+    "file": "data/knowledge_sources/synthetic_sop/sop_tax_social_security.md",
+    "product_scope": ["personal_loan", "consumer_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_asset_collateral",
+    "title": "资产与抵押担保材料审核 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-asset-collateral",
+    "file": "data/knowledge_sources/synthetic_sop/sop_asset_collateral.md",
+    "product_scope": ["personal_loan", "sme_loan", "mortgage_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_post_loan_warning",
+    "title": "贷后风险预警信号 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-post-loan-warning",
+    "file": "data/knowledge_sources/synthetic_sop/sop_post_loan_warning.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_report_writing",
+    "title": "信审报告撰写规范 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-report-writing",
+    "file": "data/knowledge_sources/synthetic_sop/sop_report_writing.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_rag_governance",
+    "title": "RAG 知识库治理与引用规范 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-rag-governance",
+    "file": "data/knowledge_sources/synthetic_sop/sop_rag_governance.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  }
+]

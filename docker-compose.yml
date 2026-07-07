@@ -1,0 +1,107 @@
+services:
+  etcd:
+    container_name: credit-review-milvus-etcd
+    image: quay.io/coreos/etcd:v3.5.18
+    environment:
+      - ETCD_AUTO_COMPACTION_MODE=revision
+      - ETCD_AUTO_COMPACTION_RETENTION=1000
+      - ETCD_QUOTA_BACKEND_BYTES=4294967296
+      - ETCD_SNAPSHOT_COUNT=50000
+    command: etcd -advertise-client-urls=http://etcd:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+    volumes:
+      - milvus-etcd:/etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  minio:
+    container_name: credit-review-milvus-minio
+    image: minio/minio:RELEASE.2024-05-28T17-19-04Z
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin_dev_only}
+    command: minio server /minio_data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - milvus-minio:/minio_data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  standalone:
+    container_name: credit-review-milvus-standalone
+    image: milvusdb/milvus:v2.5.27
+    command: ["milvus", "run", "standalone"]
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      MINIO_REGION: us-east-1
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+    volumes:
+      - milvus-standalone:/var/lib/milvus
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 30s
+      start_period: 90s
+      timeout: 20s
+      retries: 3
+    ports:
+      - "19530:19530"
+      - "9091:9091"
+    depends_on:
+      etcd:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+    container_name: credit-review-copilot-app
+    environment:
+      CREDIT_REVIEW_LLM_ENABLED: ${CREDIT_REVIEW_LLM_ENABLED:-0}
+      CREDIT_REVIEW_LLM_API_KEY: ${CREDIT_REVIEW_LLM_API_KEY:-}
+      CREDIT_REVIEW_LLM_BASE_URL: ${CREDIT_REVIEW_LLM_BASE_URL:-}
+      CREDIT_REVIEW_LLM_MODEL: ${CREDIT_REVIEW_LLM_MODEL:-}
+      CREDIT_REVIEW_LLM_PROFILE: ${CREDIT_REVIEW_LLM_PROFILE:-cheap_first}
+      CREDIT_REVIEW_LLM_CHEAP_MODEL: ${CREDIT_REVIEW_LLM_CHEAP_MODEL:-}
+      CREDIT_REVIEW_LLM_STRONG_MODEL: ${CREDIT_REVIEW_LLM_STRONG_MODEL:-}
+      CREDIT_REVIEW_LLM_RISK_MODEL: ${CREDIT_REVIEW_LLM_RISK_MODEL:-}
+      CREDIT_REVIEW_LLM_CRITIC_MODEL: ${CREDIT_REVIEW_LLM_CRITIC_MODEL:-}
+      CREDIT_REVIEW_LLM_REPORT_MODEL: ${CREDIT_REVIEW_LLM_REPORT_MODEL:-}
+      CREDIT_REVIEW_LLM_API_MODE: ${CREDIT_REVIEW_LLM_API_MODE:-chat_completions}
+      CREDIT_REVIEW_LLM_REASONING_EFFORT: ${CREDIT_REVIEW_LLM_REASONING_EFFORT:-}
+      CREDIT_REVIEW_WORKER_CONCURRENCY: ${CREDIT_REVIEW_WORKER_CONCURRENCY:-4}
+      CREDIT_REVIEW_JOB_DB: /app/workspace/jobs/review_jobs.sqlite3
+      USE_MILVUS_RAG: "1"
+      MILVUS_URI: http://standalone:19530
+      MILVUS_COLLECTION: credit_policy_chunks
+      SENTENCE_TRANSFORMERS_HOME: /app/workspace/model_cache
+    command: >
+      sh -c "python scripts/build_knowledge_base.py
+      && python scripts/build_milvus_index.py
+      && uvicorn credit_review.api:app --host 0.0.0.0 --port 8010"
+    ports:
+      - "8010:8010"
+    volumes:
+      - ./workspace:/app/workspace
+      - ./data/rag_corpus:/app/data/rag_corpus
+    depends_on:
+      standalone:
+        condition: service_healthy
+
+networks:
+  default:
+    name: credit-review-copilot
+
+volumes:
+  milvus-etcd:
+  milvus-minio:
+  milvus-standalone:

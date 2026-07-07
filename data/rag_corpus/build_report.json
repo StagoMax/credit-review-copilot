@@ -1,0 +1,180 @@
+{
+  "build": {
+    "source_registry_files": [
+      "data\\knowledge_sources\\source_registry.json",
+      "data\\knowledge_sources\\source_registry_extra.json"
+    ],
+    "source_count": 26,
+    "chunk_count": 194,
+    "duplicate_chunks_removed": 0,
+    "chunking_strategy": "markdown_heading_sentence_window",
+    "chunk_max_chars": 420,
+    "chunk_overlap_sentences": 1,
+    "min_chunk_chars": 20
+  },
+  "quality": {
+    "min_chars": 29,
+    "max_chars": 87,
+    "avg_chars": 53.51,
+    "chunks_missing_tags": 0,
+    "chunks_missing_source_url": 0,
+    "chunks_missing_license_note": 0
+  },
+  "by_source": {
+    "pbc_credit_report_guide": 5,
+    "public_bank_product_materials": 5,
+    "reg_consumer_finance_company_2024": 5,
+    "reg_credit_business_management": 5,
+    "reg_credit_reporting_regulation": 5,
+    "reg_fixed_asset_loan_2024": 5,
+    "reg_internet_loan_2020": 5,
+    "reg_personal_loan_2024": 5,
+    "reg_working_capital_2024": 5,
+    "sop_application_intake": 8,
+    "sop_asset_collateral": 7,
+    "sop_business_cashflow": 9,
+    "sop_credit_review": 10,
+    "sop_fraud_review": 10,
+    "sop_income_review": 10,
+    "sop_manual_review": 10,
+    "sop_material_checklist": 10,
+    "sop_phone_verification": 8,
+    "sop_post_loan_warning": 7,
+    "sop_product_eligibility": 8,
+    "sop_purpose_review": 10,
+    "sop_rag_governance": 8,
+    "sop_report_writing": 8,
+    "sop_sme_due_diligence": 9,
+    "sop_statement_review": 10,
+    "sop_tax_social_security": 7
+  },
+  "by_source_type": {
+    "public_education_summary": 5,
+    "public_product_summary": 5,
+    "public_regulation_summary": 35,
+    "synthetic_internal_sop": 149
+  },
+  "top_tags": [
+    [
+      "sme_loan",
+      167
+    ],
+    [
+      "personal_loan",
+      161
+    ],
+    [
+      "consumer_loan",
+      144
+    ],
+    [
+      "income",
+      70
+    ],
+    [
+      "statement",
+      58
+    ],
+    [
+      "material",
+      53
+    ],
+    [
+      "sme",
+      51
+    ],
+    [
+      "credit_report",
+      44
+    ],
+    [
+      "repayment_capacity",
+      42
+    ],
+    [
+      "purpose",
+      40
+    ],
+    [
+      "supplement",
+      36
+    ],
+    [
+      "manual_review",
+      35
+    ],
+    [
+      "working_capital",
+      33
+    ],
+    [
+      "report",
+      29
+    ],
+    [
+      "debt",
+      27
+    ],
+    [
+      "source",
+      22
+    ],
+    [
+      "evidence",
+      20
+    ],
+    [
+      "ai_boundary",
+      20
+    ],
+    [
+      "fraud",
+      19
+    ],
+    [
+      "asset",
+      16
+    ],
+    [
+      "guarantee",
+      16
+    ],
+    [
+      "counterparty",
+      16
+    ],
+    [
+      "tax",
+      13
+    ],
+    [
+      "phone_verification",
+      13
+    ],
+    [
+      "post_loan",
+      12
+    ],
+    [
+      "overdue",
+      12
+    ],
+    [
+      "housing_fund",
+      12
+    ],
+    [
+      "social_security",
+      12
+    ],
+    [
+      "rag",
+      11
+    ],
+    [
+      "inquiry",
+      10
+    ]
+  ],
+  "duplicates_sample": []
+}

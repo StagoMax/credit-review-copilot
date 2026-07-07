@@ -1,0 +1,51 @@
+{
+  "MISSING_REQUIRED_DOCUMENTS": {
+    "display_name": "材料完整性",
+    "tags": ["material", "supplement", "manual_review", "evidence"],
+    "search_intent": "查询贷款申请材料缺失、补件要求和人工复核口径",
+    "policy_id_keywords": ["material", "supplement"],
+    "query_terms": ["材料缺失", "补件", "人工复核", "贷款申请材料"]
+  },
+  "CASHFLOW_FAST_IN_OUT": {
+    "display_name": "快进快出流水",
+    "tags": ["statement", "cashflow", "fraud", "fast_in_fast_out", "counterparty", "evidence"],
+    "search_intent": "查询银行流水快进快出、疑似刷流水和交易真实性核验依据",
+    "policy_id_keywords": ["statement", "fraud"],
+    "query_terms": ["快进快出", "刷流水", "大额转入后转出", "交易真实性", "交易对手"]
+  },
+  "INCOME_PROOF_GT_SALARY_FLOW": {
+    "display_name": "收入证明高于工资流水",
+    "tags": ["income", "statement", "repayment_capacity", "evidence", "tax", "social_security", "housing_fund"],
+    "search_intent": "查询收入证明明显高于工资流水时的收入真实性、还款能力和补件核验依据",
+    "policy_id_keywords": ["income", "statement", "phone_verification"],
+    "query_terms": ["收入证明高于工资流水", "收入真实性", "还款能力", "个税", "社保", "公积金", "奖金补贴"]
+  },
+  "CREDIT_PRESSURE_RECENT_FINANCING": {
+    "display_name": "征信负债压力",
+    "tags": ["credit_report", "debt", "inquiry", "multi_borrowing", "repayment_capacity", "manual_review"],
+    "search_intent": "查询征信查询密集、负债压力、多头借贷和偿债能力复核依据",
+    "policy_id_keywords": ["credit", "pbc", "debt"],
+    "query_terms": ["征信查询", "负债压力", "多头借贷", "信用卡使用率", "新增贷款"]
+  },
+  "PURPOSE_FLOW_MISMATCH": {
+    "display_name": "贷款用途与资金流向不匹配",
+    "tags": ["purpose", "fund_flow", "sme", "working_capital", "fraud", "manual_review"],
+    "search_intent": "查询贷款用途与资金流向不匹配、经营真实性和资金挪用风险审核依据",
+    "policy_id_keywords": ["purpose", "working_capital"],
+    "query_terms": ["贷款用途", "资金流向", "经营进货", "证券投资", "借新还旧", "用途真实性"]
+  },
+  "EXTERNAL_VERIFICATION_MISMATCH": {
+    "display_name": "外部核验不一致",
+    "tags": ["material", "evidence", "fraud", "manual_review", "supplement", "source"],
+    "search_intent": "查询外部接口核验不一致、材料验真异常、重新查验和补件复核依据",
+    "policy_id_keywords": ["material", "manual", "fraud", "report"],
+    "query_terms": ["外部核验", "二维码查验", "票据查验", "材料真实性", "来源系统", "补件", "人工复核"]
+  },
+  "LLM_RISK_DISCOVERY": {
+    "display_name": "LLM 补充风险",
+    "tags": ["manual_review", "evidence", "ai_boundary"],
+    "search_intent": "查询智能体补充风险的证据约束、人工复核和模型边界要求",
+    "policy_id_keywords": ["ai", "report", "manual"],
+    "query_terms": ["AI 风险提示", "证据约束", "人工复核", "不得自动审批"]
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "case_id": "case_20_income_mismatch",
+  "documents": [
+    {
+      "document_id": "doc_application",
+      "document_type": "loan_application",
+      "fields": {
+        "applicant_name": "申请人20",
+        "employer_name": "上海示例科技有限公司",
+        "declared_monthly_income": 30000,
+        "loan_amount": 140000,
+        "loan_term_months": 24,
+        "loan_purpose": "房屋装修",
+        "declared_existing_debt": 50000
+      }
+    },
+    {
+      "document_id": "doc_income",
+      "document_type": "income_proof",
+      "fields": {
+        "person_name": "申请人20",
+        "employer_name": "上海示例科技有限公司",
+        "monthly_income": 30000,
+        "job_title": "客户经理",
+        "issue_date": "2026-01-10",
+        "seal_detected": true
+      }
+    },
+    {
+      "document_id": "doc_statement",
+      "document_type": "bank_statement",
+      "transactions": [
+        {
+          "date": "2025-07-25",
+          "summary": "工资",
+          "counterparty": "上海示例科技有限公司",
+          "direction": "in",
+          "amount": 9000,
+          "balance": 15000
+        },
+        {
+          "date": "2025-08-25",
+          "summary": "工资",
+          "counterparty": "上海示例科技有限公司",
+          "direction": "in",
+          "amount": 9200,
+          "balance": 16866
+        },
+        {
+          "date": "2025-09-25",
+          "summary": "工资",
+          "counterparty": "上海示例科技有限公司",
+          "direction": "in",
+          "amount": 9400,
+          "balance": 18733
+        },
+        {
+          "date": "2025-10-25",
+          "summary": "工资",
+          "counterparty": "上海示例科技有限公司",
+          "direction": "in",
+          "amount": 9000,
+          "balance": 20400
+        },
+        {
+          "date": "2025-11-25",
+          "summary": "工资",
+          "counterparty": "上海示例科技有限公司",
+          "direction": "in",
+          "amount": 9200,
+          "balance": 22266
+        },
+        {
+          "date": "2025-12-25",
+          "summary": "工资",
+          "counterparty": "上海示例科技有限公司",
+          "direction": "in",
+          "amount": 9400,
+          "balance": 24133
+        }
+      ]
+    },
+    {
+      "document_id": "doc_credit",
+      "document_type": "credit_summary",
+      "fields": {
+        "active_loan_balance": 80000,
+        "credit_card_used_amount": 30000,
+        "credit_card_total_limit": 150000,
+        "current_overdue_count": 0,
+        "historical_overdue_count": 0,
+        "inquiry_count_3m": 3,
+        "new_loan_count_3m": 0
+      }
+    }
+  ],
+  "ground_truth": {
+    "expected_categories": [
+      "income_consistency"
+    ]
+  }
+}

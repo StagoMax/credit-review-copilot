@@ -1,0 +1,21 @@
+domain: credit_review
+version: v0.1
+graph: credit_review_graph
+schemas:
+  - loan_application
+  - income_proof
+  - bank_statement
+  - credit_summary
+tools:
+  - parse_document
+  - extract_fields
+  - analyze_statement
+  - retrieve_policy
+  - validate_risk
+prompts:
+  - extract_facts
+  - cross_document_consistency
+  - risk_critic
+  - draft_report
+eval_cases: data/synthetic_cases
+

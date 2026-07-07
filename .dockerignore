@@ -1,0 +1,12 @@
+.git
+.venv
+__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+workspace
+data/rag_corpus/*.npy
+data/rag_corpus/*.pkl
+*.pyc
+*.sqlite3
+*.log

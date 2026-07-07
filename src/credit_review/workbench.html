@@ -1,0 +1,3345 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>信贷材料智能审核 Copilot</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --line: #d9e1ea;
+      --line-strong: #b8c4d2;
+      --text: #172033;
+      --muted: #667085;
+      --accent: #175cd3;
+      --accent-soft: #eff6ff;
+      --danger: #b42318;
+      --danger-soft: #fff1f0;
+      --warning: #b54708;
+      --warning-soft: #fffaeb;
+      --ok: #067647;
+      --ok-soft: #ecfdf3;
+      --neutral: #f8fafc;
+      font-family: Inter, "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--text); }
+    header {
+      height: 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 0 20px;
+      background: #101828;
+      color: #fff;
+      border-bottom: 1px solid #263244;
+    }
+    h1 { margin: 0; font-size: 18px; line-height: 1.2; letter-spacing: 0; }
+    .subtitle { margin-top: 4px; color: #cbd5e1; font-size: 12px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+    .system-status { display: flex; gap: 8px; align-items: center; color: #dbeafe; font-size: 12px; white-space: nowrap; }
+    .header-button {
+      min-height: 32px;
+      border-color: #475467;
+      background: #1d2939;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .header-button:hover { background: #344054; }
+
+    main {
+      height: calc(100vh - 60px);
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr) 500px;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    .panel {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .panel-head {
+      min-height: 56px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-title { font-size: 15px; font-weight: 700; }
+    .panel-context { margin-top: 3px; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .panel-body { min-height: 0; overflow: auto; padding: 12px; }
+
+    button {
+      min-height: 34px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      padding: 7px 10px;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { background: #f8fafc; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 650; }
+    button.primary:hover { background: #1746bd; }
+    button.danger { color: var(--danger); border-color: #f3b5ae; background: #fff; }
+    button:disabled { opacity: .58; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid rgba(23, 92, 211, .32);
+      outline-offset: 2px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      padding: 8px;
+      font: inherit;
+      font-size: 13px;
+    }
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+      font-family: Consolas, "Microsoft YaHei", monospace;
+      line-height: 1.45;
+    }
+    pre {
+      margin: 0;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--neutral);
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: Consolas, "Microsoft YaHei", monospace;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .tabs {
+      display: grid;
+      gap: 6px;
+      padding: 8px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfdff;
+    }
+    .nav-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .detail-tabs { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .tab {
+      min-width: 0;
+      min-height: 32px;
+      padding: 6px 4px;
+      border-color: transparent;
+      background: transparent;
+      color: #344054;
+      white-space: nowrap;
+    }
+    .tab.active { background: #fff; border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
+    .filters {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 116px;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .list-row {
+      width: 100%;
+      min-width: 0;
+      display: block;
+      margin-bottom: 8px;
+      padding: 10px;
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      border-color: var(--line);
+      background: #fff;
+    }
+    .list-row:hover { background: #f8fafc; }
+    .list-row.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(23, 92, 211, .12); }
+    .case-row {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .case-row.selected {
+      border-color: #93c5fd;
+      background: #f8fbff;
+    }
+    .case-check {
+      width: 16px;
+      height: 16px;
+      margin: 2px 0 0;
+      cursor: pointer;
+    }
+    .case-content {
+      min-width: 0;
+      cursor: pointer;
+    }
+    .row-title { display: block; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+    .row-meta { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+    .tag-line { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 20px;
+      max-width: 100%;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+      font-size: 11px;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .tag.muted { background: #f2f4f7; color: #475467; }
+    .tag.ok { background: var(--ok-soft); color: var(--ok); }
+    .tag.warn { background: var(--warning-soft); color: var(--warning); }
+    .tag.danger { background: var(--danger-soft); color: var(--danger); }
+
+    .case-history {
+      margin: 10px 0 14px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+    }
+    .case-history-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: #344054;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .batch-actions {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 9px;
+      border: 1px solid #dbeafe;
+      border-radius: 8px;
+      background: var(--accent-soft);
+    }
+    .batch-toolbar {
+      display: grid;
+      gap: 8px;
+    }
+    .batch-toolbar-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .batch-toolbar-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .batch-toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .batch-toolbar-actions button {
+      min-height: 30px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    .summary-strip { padding: 10px 12px; border-bottom: 1px solid var(--line); background: #fbfdff; }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .metric {
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+    }
+    .metric span { display: block; color: var(--muted); font-size: 11px; line-height: 1.2; }
+    .metric strong { display: block; margin-top: 4px; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .empty {
+      min-height: 170px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 8px;
+      background: #fbfdff;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+    }
+    .loading { color: var(--muted); font-size: 13px; padding: 12px; }
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      margin-right: 6px;
+      border-radius: 50%;
+      border: 2px solid rgba(23, 92, 211, .22);
+      border-top-color: var(--accent);
+      vertical-align: -2px;
+      animation: spin .85s linear infinite;
+    }
+    .spinner.light { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .risk-card {
+      min-width: 0;
+      margin-bottom: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-left-width: 4px;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .risk-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(23, 92, 211, .10); }
+    .risk-card.high { border-left-color: var(--danger); }
+    .risk-card.medium { border-left-color: var(--warning); }
+    .risk-card.low, .risk-card.info { border-left-color: #64748b; }
+    .risk-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .risk-title { margin: 0; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+    .severity {
+      flex: 0 0 auto;
+      min-width: 42px;
+      text-align: center;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .severity.high { background: var(--danger-soft); color: var(--danger); }
+    .severity.medium { background: var(--warning-soft); color: var(--warning); }
+    .severity.low, .severity.info { background: #f2f4f7; color: #475467; }
+    .risk-meta { margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .risk-desc { margin: 9px 0 0; font-size: 13px; line-height: 1.6; }
+    .risk-action { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: #344054; }
+    .rule-signal {
+      margin-top: 9px;
+      padding: 8px;
+      border: 1px solid #dbeafe;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: #1e3a8a;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .rule-signal strong { display: block; color: var(--accent); }
+    .action-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+    .risk-support {
+      margin-top: 9px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fbfdff;
+      color: #344054;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .risk-support strong { display: block; margin-bottom: 3px; color: var(--text); }
+    .evidence-list, .policy-list, .progress-list, .item-list { display: grid; gap: 8px; margin-top: 10px; }
+    .evidence-chip {
+      width: 100%;
+      height: auto;
+      text-align: left;
+      border-color: #e4e7ec;
+      background: var(--neutral);
+      color: #344054;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .evidence-chip.active { border-color: var(--accent); background: var(--accent-soft); }
+
+    .detail-block { margin-bottom: 12px; }
+    .detail-block h3 { margin: 0 0 8px; font-size: 14px; }
+    .fact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kv {
+      min-width: 0;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+    }
+    .kv span { display: block; color: var(--muted); font-size: 11px; }
+    .kv strong { display: block; margin-top: 5px; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+    .lookup-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 8px 0; }
+    details { border: 1px solid var(--line); border-radius: 6px; padding: 9px; background: #fff; }
+    details + details { margin-top: 8px; }
+    summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .policy-mini, .policy-result, .task-row, .check-row, .progress-item {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 9px;
+      background: #fff;
+    }
+    .policy-mini strong, .policy-result strong, .task-row strong, .check-row strong { display: block; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+    .policy-mini p, .policy-result p, .task-row p, .check-row p { margin: 6px 0 0; font-size: 12px; line-height: 1.55; color: #344054; }
+    .score-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .field-list { display: grid; gap: 6px; margin-top: 8px; }
+    .field-row {
+      display: grid;
+      grid-template-columns: 116px minmax(0, 1fr);
+      gap: 8px;
+      padding: 6px 0;
+      border-top: 1px solid #eef2f6;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .field-row:first-child { border-top: 0; }
+    .field-row span { color: var(--muted); }
+    .field-row strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+    .debug-json { margin-top: 10px; background: #fbfdff; }
+    .debug-json summary { color: var(--muted); font-weight: 600; }
+    .debug-json pre { margin-top: 8px; max-height: 260px; overflow: auto; }
+    .operator-note {
+      padding: 9px;
+      border: 1px solid #dbeafe;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: #1e3a8a;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .demo-panel {
+      position: fixed;
+      z-index: 30;
+      top: 72px;
+      right: 18px;
+      width: min(430px, calc(100vw - 32px));
+      max-height: calc(100vh - 96px);
+      overflow: auto;
+      padding: 12px;
+      border: 1px solid #b2ddff;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 18px 44px rgba(16, 24, 40, .22);
+    }
+    .demo-panel[hidden] { display: none; }
+    .demo-panel h2 { margin: 0; font-size: 15px; line-height: 1.35; }
+    .demo-panel p { margin: 8px 0 0; color: #344054; font-size: 13px; line-height: 1.55; }
+    .demo-panel .muted { display: block; margin-top: 4px; }
+    .demo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .demo-step-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+    .demo-step-dot {
+      width: 22px;
+      min-height: 22px;
+      padding: 0;
+      border-radius: 999px;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .demo-step-dot.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .panel.demo-focus {
+      border-color: #1570ef;
+      box-shadow: 0 0 0 3px rgba(21, 112, 239, .18);
+    }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .progress-head strong { display: block; font-size: 15px; line-height: 1.35; }
+    .progress-head span { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .progress-item {
+      display: grid;
+      grid-template-columns: 22px minmax(0, 1fr);
+      gap: 8px;
+    }
+    .progress-dot {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      border: 2px solid var(--line-strong);
+      border-radius: 50%;
+      background: #fff;
+    }
+    .progress-item.running .progress-dot { border-top-color: var(--accent); animation: spin .9s linear infinite; }
+    .progress-item.done .progress-dot { border-color: var(--ok); background: var(--ok-soft); }
+    .progress-item.failed .progress-dot { border-color: var(--danger); background: var(--danger-soft); }
+    .progress-item strong { display: block; font-size: 13px; line-height: 1.35; }
+    .progress-item span { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+
+    @media (max-width: 1180px) {
+      body { overflow: auto; }
+      main { height: auto; grid-template-columns: 1fr; }
+      .panel { min-height: 360px; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      header { height: auto; align-items: flex-start; flex-direction: column; padding: 12px 14px; }
+      main { padding: 8px; gap: 8px; }
+      .filters, .lookup-row { grid-template-columns: 1fr; }
+      .batch-toolbar-main { grid-template-columns: 1fr; }
+      .detail-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .fact-grid, .summary-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>信贷材料智能审核 Copilot</h1>
+      <div class="subtitle">证据驱动的行业审核 Harness，AI 只做风险提示、依据引用和复核建议</div>
+    </div>
+    <div class="header-actions">
+      <button class="header-button" onclick="startDemoMode()">演示模式</button>
+      <div id="systemStatus" class="system-status">连接中</div>
+    </div>
+  </header>
+
+  <div id="demoPanel" class="demo-panel" hidden></div>
+
+  <main>
+    <section id="navPanel" class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">案件队列</div>
+          <div id="navContext" class="panel-context">待加载</div>
+        </div>
+        <button onclick="refreshNav()">刷新</button>
+      </div>
+      <div class="tabs nav-tabs">
+        <button id="navCases" class="tab active" onclick="setNav('cases')">案件</button>
+        <button id="navImport" class="tab" onclick="setNav('import')">导入</button>
+        <button id="navBatches" class="tab" onclick="setNav('batches')">批次</button>
+        <button id="navHistory" class="tab" onclick="setNav('history')">历史</button>
+        <button id="navGovernance" class="tab" onclick="setNav('governance')">治理</button>
+      </div>
+      <div id="filtersBar" class="filters">
+        <input id="caseSearch" placeholder="搜索姓名、用途、案例编号" oninput="setCaseSearch(this.value)">
+        <select id="caseStatusFilter" onchange="setCaseStatus(this.value)">
+          <option value="all">全部状态</option>
+          <option value="pending_initial_review">待初审</option>
+          <option value="manual_review">待复核</option>
+          <option value="supplement_required">需补件</option>
+          <option value="completed">已完成</option>
+        </select>
+      </div>
+      <div id="navList" class="panel-body"></div>
+    </section>
+
+    <section id="reviewPanel" class="panel">
+      <div class="panel-head">
+        <div>
+          <div id="reviewTitle" class="panel-title">风险复核</div>
+          <div id="reviewContext" class="panel-context">请选择案件</div>
+        </div>
+        <button id="runButton" class="primary" onclick="runSelected()">运行审核</button>
+      </div>
+      <div id="runSummary" class="summary-strip"></div>
+      <div id="risks" class="panel-body"></div>
+    </section>
+
+    <section id="detailPanel" class="panel">
+      <div class="panel-head">
+        <div>
+          <div id="detailTitle" class="panel-title">复核详情</div>
+          <div id="detailContext" class="panel-context">报告、证据、事实库与政策引用</div>
+        </div>
+      </div>
+      <div id="detailTabs" class="tabs detail-tabs">
+        <button id="tabReport" class="tab active" onclick="setDetail('report')">报告</button>
+        <button id="tabEvidence" class="tab" onclick="setDetail('evidence')">证据</button>
+        <button id="tabFacts" class="tab" onclick="setDetail('facts')">事实</button>
+        <button id="tabAgent" class="tab" onclick="setDetail('agent')">Agent</button>
+        <button id="tabRag" class="tab" onclick="setDetail('rag')">政策</button>
+        <button id="tabTasks" class="tab" onclick="setDetail('tasks')">任务</button>
+        <button id="tabTrace" class="tab" onclick="setDetail('trace')">Trace</button>
+      </div>
+      <div id="detail" class="panel-body"></div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      activeNav: 'cases',
+      activeDetail: 'report',
+      cases: [],
+      batches: [],
+      selectedBatch: null,
+      history: [],
+      caseHistory: [],
+      caseSearch: '',
+      caseStatus: 'all',
+      selectedCase: null,
+      selectedCaseIds: new Set(),
+      lastRun: null,
+      activeJobsByCase: {},
+      jobPollTimers: {},
+      selectedRiskId: null,
+      selectedEvidenceId: null,
+      loadedEvidenceId: null,
+      factCache: null,
+      ragStatus: null,
+      ragEval: null,
+      llmStatus: null,
+      queueStatus: null,
+      evalSummary: null,
+      evalCases: null,
+      auditEvents: null,
+      opsMetrics: null,
+      authSession: null,
+      lastImportedCase: null,
+      governanceView: 'eval',
+      demoMode: false,
+      demoStepIndex: 0
+    };
+
+    const demoSteps = [
+      {
+        title: '定位：信审员 Copilot',
+        nav: 'cases',
+        focus: 'nav',
+        detail: 'report',
+        goal: '先说明边界：系统只做风险提示、证据引用和复核建议，不做自动审批。',
+        action: '左侧是信审员工作区，治理能力已经拆到独立页面。'
+      },
+      {
+        title: '进件导入：接上游系统',
+        nav: 'import',
+        focus: 'nav',
+        goal: '说明真实银行里上传、OCR、验真通常已有系统，本项目只做薄导入适配层。',
+        action: '可以展示 JSON 样例，但不需要真的导入。'
+      },
+      {
+        title: '主案例：收入与流水矛盾',
+        nav: 'cases',
+        caseId: 'case_income_mismatch',
+        focus: 'review',
+        detail: 'report',
+        goal: '选择 case_income_mismatch，讲收入证明、工资流水、贷前快进快出和征信压力的组合风险。',
+        action: '如果该案例没有最新结果，点击“运行审核”。'
+      },
+      {
+        title: '证据链：每个风险必须可回查',
+        nav: 'cases',
+        caseId: 'case_income_mismatch',
+        focus: 'detail',
+        detail: 'evidence',
+        goal: '展示 evidence_id、材料类型、流水行、原文摘录和解析字段。',
+        action: '点击中间风险卡，再看右侧证据回查。'
+      },
+      {
+        title: '政策引用：RAG 不是装饰',
+        nav: 'cases',
+        caseId: 'case_income_mismatch',
+        focus: 'detail',
+        detail: 'rag',
+        goal: '展示本案命中的政策口径和风险信号生成的检索计划。',
+        action: '强调结构化事实走 SQL，政策语义匹配走 RAG。'
+      },
+      {
+        title: '人审闭环：补件与重跑',
+        nav: 'cases',
+        caseId: 'case_income_mismatch',
+        focus: 'detail',
+        detail: 'tasks',
+        goal: '展示确认、误报、补件、电话核验和补件回收后重新审核。',
+        action: '可在任务页使用“导入补件并重新审核”。'
+      },
+      {
+        title: '批量处理：队列型业务',
+        nav: 'batches',
+        focus: 'review',
+        goal: '展示批次进度、失败重试、取消、平均耗时和模型调用成本摘要。',
+        action: '如果没有新批次，可回到案件页勾选多个案件发起批量审核。'
+      },
+      {
+        title: '治理中心：可评测、可审计',
+        nav: 'governance',
+        governanceView: 'eval',
+        focus: 'review',
+        goal: '展示风险识别 Precision/Recall、证据覆盖率、RAG 指标、fallback 和 worker 状态。',
+        action: '说明大模型应用要可观测、可评估、可追溯。'
+      },
+      {
+        title: '面试收束：为什么有价值',
+        nav: 'governance',
+        governanceView: 'ops',
+        focus: 'review',
+        goal: '总结：规则做硬约束，SQL 做事实，RAG 做政策，LLM 做跨材料解释和报告组织。',
+        action: '最后强调生产替换路径：PostgreSQL、Temporal、模型网关、IAM 和审计表。'
+      }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const severityText = { high: '高', medium: '中', low: '低', info: '提示' };
+    const categoryText = {
+      income_consistency: '收入一致性',
+      cashflow_anomaly: '流水异常',
+      credit_pressure: '负债压力',
+      debt_consistency: '负债一致性',
+      purpose_mismatch: '用途不匹配',
+      external_verification_mismatch: '外部核验异常',
+      fraud: '反欺诈',
+      normal: '正常'
+    };
+    const displayTokenText = {
+      multi_borrowing: '多头借贷查询',
+      bank_statement_authenticity: '银行流水验真',
+      invoice_qr_verification: '电子票据二维码查验',
+      identity_two_factor: '身份二要素核验',
+      debt_consistency: '负债一致性',
+      income_consistency: '收入一致性',
+      cashflow_anomaly: '流水异常',
+      credit_pressure: '负债压力',
+      purpose_mismatch: '用途不匹配',
+      external_verification_mismatch: '外部核验异常',
+      'Copilot 不替代接口验真，但会将异常结论纳入证据链': '系统已将接口异常结论纳入证据链',
+      Copilot: '系统'
+    };
+    const humanReviewStatusText = {
+      pending: '待复核',
+      confirmed: '已确认',
+      false_positive: '已标记误报',
+      supplement_required: '已转补件'
+    };
+    const queueText = {
+      pending_initial_review: '待初审',
+      manual_review: '待人工复核',
+      supplement_required: '需补件',
+      completed: '已完成'
+    };
+    const nodeText = {
+      intake_documents: '接收案件材料',
+      parse_documents: '解析材料与证据定位',
+      extract_facts: '抽取申请、收入、征信事实',
+      analyze_external_verifications: '读取外部核验结果',
+      analyze_bank_statement: '分析银行流水',
+      cross_document_consistency: '跨材料一致性核验',
+      retrieve_policy: '检索政策与审核口径',
+      risk_critic: '复核证据充分性',
+      plan_review_tasks: '生成补件与电话核验任务',
+      evidence_guardrail: '校验证据完整性',
+      draft_report: '生成审核报告',
+      report_guardrail: '校验报告合规表述'
+    };
+    const batchStatusText = {
+      queued: '排队中',
+      running: '审核中',
+      completed: '已完成',
+      completed_with_errors: '部分失败',
+      failed: '失败',
+      cancelled: '已取消',
+      empty: '暂无任务'
+    };
+    const batchSourceText = {
+      workbench_selected_cases: '人工选择批量审核',
+      workbench_filtered_cases: '按筛选条件批量审核',
+      single_case_api: '单案审核',
+      manual_batch: '批量审核',
+      pytest_batch: '测试批次'
+    };
+    const taskStatusText = {
+      pending: '待处理',
+      in_progress: '处理中',
+      supplement_requested: '已发起补件',
+      verified: '已核实',
+      closed: '已关闭'
+    };
+    const taskTypeText = {
+      supplement: '补件',
+      manual_review: '人工复核',
+      verification_recheck: '核验回查',
+      phone_verification: '电话核验'
+    };
+    const externalStatusText = {
+      pass: '通过',
+      warn: '需关注',
+      warning: '需关注',
+      fail: '不一致',
+      unknown: '未知'
+    };
+    const externalCheckTypeText = {
+      identity_two_factor: '身份二要素核验',
+      bank_statement_authenticity: '银行流水验真',
+      invoice_qr_verification: '电子票据二维码查验',
+      multi_borrowing: '多头借贷查询',
+      business_registration: '工商信息核验',
+      judicial_risk: '司法风险查询'
+    };
+    const evidenceFieldText = {
+      applicant_name: '申请人',
+      person_name: '申请人',
+      employer_name: '工作单位',
+      declared_monthly_income: '申请表申报月收入',
+      monthly_income: '收入证明月收入',
+      loan_amount: '申请金额',
+      loan_term_months: '贷款期限',
+      loan_purpose: '贷款用途',
+      declared_existing_debt: '申请表披露负债',
+      active_loan_balance: '征信贷款余额',
+      credit_card_used_amount: '信用卡已用额度',
+      credit_card_total_limit: '信用卡总额度',
+      current_overdue_count: '当前逾期次数',
+      historical_overdue_count: '历史逾期次数',
+      inquiry_count_3m: '近 3 个月查询次数',
+      new_loan_count_3m: '近 3 个月新增贷款数'
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function businessText(value) {
+      let text = String(value ?? '');
+      for (const [token, label] of Object.entries(displayTokenText)) {
+        text = text.replaceAll(token, label);
+      }
+      return text;
+    }
+
+    function pretty(value) {
+      return escapeHtml(JSON.stringify(value, null, 2));
+    }
+
+    function shortId(value) {
+      const text = String(value || '');
+      return text.length > 16 ? text.slice(0, 8) + '...' + text.slice(-4) : text;
+    }
+
+    function formatTime(value) {
+      if (!value) return '-';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+      return date.toLocaleString('zh-CN', { hour12: false });
+    }
+
+    function elapsedSecondsFrom(value) {
+      const start = new Date(value || '').getTime();
+      if (Number.isNaN(start)) return 0;
+      return Math.max(0, Math.floor((Date.now() - start) / 1000));
+    }
+
+    function formatElapsed(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function jobElapsed(job) {
+      return formatElapsed(elapsedSecondsFrom(job?.created_at));
+    }
+
+    function formatValue(value) {
+      if (value === null || value === undefined || value === '') return '-';
+      if (typeof value === 'number') return Number.isInteger(value) ? String(value) : value.toFixed(2);
+      if (Array.isArray(value)) return value.length ? value.map((item) => typeof item === 'object' ? JSON.stringify(item) : String(item)).join('、') : '-';
+      if (typeof value === 'object') return JSON.stringify(value);
+      return String(value);
+    }
+
+    function money(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return '-';
+      return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 }).format(num);
+    }
+
+    function firstValue(...values) {
+      return values.find((value) => value !== null && value !== undefined && value !== '');
+    }
+
+    async function fetchJson(url, options) {
+      let res;
+      try {
+        res = await fetch(url, options);
+      } catch (err) {
+        throw new Error('无法连接后端服务，请确认 http://127.0.0.1:8010 已启动。');
+      }
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || `${res.status} ${res.statusText}`);
+      }
+      return res.json();
+    }
+
+    function artifact(name) {
+      return (state.lastRun?.artifacts || []).find((item) => item.name === name) || null;
+    }
+
+    function artifactData(name) {
+      return artifact(name)?.data || null;
+    }
+
+    function currentRisks() {
+      return state.lastRun?.risk_candidates || [];
+    }
+
+    function currentRisk() {
+      return currentRisks().find((risk) => risk.risk_id === state.selectedRiskId) || currentRisks()[0] || null;
+    }
+
+    function selectedCaseItem() {
+      return state.cases.find((item) => item.case_id === state.selectedCase) || null;
+    }
+
+    function caseDisplayName(caseId) {
+      const item = state.cases.find((candidate) => candidate.case_id === caseId);
+      return item?.applicant_name || caseId || '-';
+    }
+
+    function evidenceById() {
+      return Object.fromEntries((state.lastRun?.evidence_spans || []).map((item) => [item.evidence_id, item]));
+    }
+
+    function policyById() {
+      return Object.fromEntries((state.lastRun?.policy_refs || []).map((item) => [item.policy_id, item]));
+    }
+
+    function policyRefCount() {
+      return new Set(currentRisks().flatMap((risk) => risk.policy_refs || [])).size;
+    }
+
+    function runRagBackendSummary() {
+      const policies = state.lastRun?.policy_refs || [];
+      const counts = {};
+      for (const policy of policies) {
+        const backend = policy._retrieval_backend || 'unknown';
+        counts[backend] = (counts[backend] || 0) + 1;
+      }
+      return Object.entries(counts).map(([backend, count]) => `${backend}: ${count}`).join(' / ') || '-';
+    }
+
+    function queueTagClass(status) {
+      if (status === 'completed') return 'ok';
+      if (status === 'supplement_required') return 'danger';
+      if (status === 'manual_review') return 'warn';
+      return 'muted';
+    }
+
+    function activeJob() {
+      return jobForCase(state.selectedCase || '');
+    }
+
+    function jobForCase(caseId) {
+      const job = state.activeJobsByCase[caseId || ''];
+      return job && !['completed', 'failed'].includes(job.status) ? job : null;
+    }
+
+    function isJobRunning(job) {
+      return job && ['queued', 'running'].includes(job.status);
+    }
+
+    function jobCompletedNodeCount(job) {
+      return (job?.events || []).filter((event) => event.event_type === 'node_completed').length;
+    }
+
+    function jobNodeCount(job) {
+      return (job?.events || []).find((event) => event.node_count)?.node_count || 12;
+    }
+
+    function metric(label, value) {
+      return `<div class="metric"><span>${escapeHtml(label)}</span><strong title="${escapeHtml(value)}">${escapeHtml(value)}</strong></div>`;
+    }
+
+    function kv(label, value) {
+      return `<div class="kv"><span>${escapeHtml(label)}</span><strong>${escapeHtml(formatValue(value))}</strong></div>`;
+    }
+
+    function renderDebugJson(title, value) {
+      return `
+        <details class="debug-json">
+          <summary>${escapeHtml(title || '技术调试数据')}</summary>
+          <pre>${pretty(value)}</pre>
+        </details>
+      `;
+    }
+
+    function renderFieldList(value, labels = {}) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return `<p class="muted">${escapeHtml(formatValue(value))}</p>`;
+      }
+      const entries = Object.entries(value)
+        .filter(([, item]) => item !== null && item !== undefined && item !== '')
+        .slice(0, 16);
+      if (!entries.length) return '<p class="muted">暂无可展示字段。</p>';
+      return `
+        <div class="field-list">
+          ${entries.map(([key, item]) => `
+            <div class="field-row">
+              <span>${escapeHtml(labels[key] || key)}</span>
+              <strong>${escapeHtml(formatFieldValue(item))}</strong>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function formatFieldValue(value) {
+      if (value === null || value === undefined || value === '') return '-';
+      if (Array.isArray(value)) {
+        return value.map((item) => typeof item === 'object' ? formatFieldValue(item) : formatValue(item)).join('；') || '-';
+      }
+      if (typeof value === 'object') {
+        return Object.entries(value)
+          .map(([key, item]) => `${key}: ${typeof item === 'object' ? formatFieldValue(item) : formatValue(item)}`)
+          .join('；') || '-';
+      }
+      return formatValue(value);
+    }
+
+    function evidenceLocationText(evidence) {
+      return [
+        evidence?.document_type || evidence?.document_id || '-',
+        evidence?.page ? `第 ${evidence.page} 页` : '',
+        evidence?.table_row ? `第 ${evidence.table_row} 行` : ''
+      ].filter(Boolean).join(' · ');
+    }
+
+    function renderEvidenceRecord(evidence) {
+      if (!evidence) return '<div class="empty">未找到该证据片段。</div>';
+      const excerpt = readableEvidenceText(evidence);
+      return `
+        <div class="task-row">
+          <strong>${escapeHtml(evidence.evidence_id || '-')}</strong>
+          <div class="tag-line">
+            ${renderStatusTag(evidence.document_type || '-', 'muted')}
+            ${evidence.table_row ? renderStatusTag(`第 ${evidence.table_row} 行`, 'muted') : ''}
+            ${evidence.confidence !== undefined ? renderStatusTag(`置信度 ${formatScore(evidence.confidence)}`, 'muted') : ''}
+          </div>
+          <p>${escapeHtml(excerpt || '-')}</p>
+          ${evidence.parsed_value ? renderFieldList(evidence.parsed_value) : ''}
+        </div>
+        ${renderDebugJson('查看原始证据 JSON', evidence)}
+      `;
+    }
+
+    function renderCompositeJudgement(judgement) {
+      if (!judgement || !Object.keys(judgement).length) {
+        return '<div class="empty">暂无综合研判。</div>';
+      }
+      return `
+        <div class="task-row">
+          <strong>${escapeHtml(judgement.summary || '综合研判')}</strong>
+          <div class="tag-line">
+            ${renderStatusTag(judgement.requires_manual_review ? '需要人工复核' : '未触发强制复核', judgement.requires_manual_review ? 'warn' : 'ok')}
+            ${renderStatusTag(judgement.all_external_checks_passed ? '外部核验通过' : '外部核验需关注', judgement.all_external_checks_passed ? 'ok' : 'warn')}
+            ${renderStatusTag(`风险信号 ${judgement.risk_signal_count ?? '-'}`, 'muted')}
+          </div>
+          ${judgement.reasoning_boundary ? `<p>${escapeHtml(judgement.reasoning_boundary)}</p>` : ''}
+        </div>
+      `;
+    }
+
+    function renderRowsAsCards(rows, emptyText = '暂无结果。') {
+      if (!rows || !rows.length) return `<div class="empty">${escapeHtml(emptyText)}</div>`;
+      return `<div class="item-list">${rows.map((row, index) => `
+        <div class="task-row">
+          <strong>结果 ${index + 1}</strong>
+          ${renderFieldList(row)}
+        </div>
+      `).join('')}</div>`;
+    }
+
+    function renderCategoryTag(value) {
+      return `<span class="tag">${escapeHtml(categoryText[value] || value)}</span>`;
+    }
+
+    function renderStatusTag(label, className = 'muted') {
+      return `<span class="tag ${className}">${escapeHtml(label)}</span>`;
+    }
+
+    async function startDemoMode() {
+      state.demoMode = true;
+      await applyDemoStep(0);
+    }
+
+    function stopDemoMode() {
+      state.demoMode = false;
+      $('demoPanel').hidden = true;
+      setDemoFocus(null);
+    }
+
+    async function nextDemoStep() {
+      await applyDemoStep(Math.min(demoSteps.length - 1, state.demoStepIndex + 1));
+    }
+
+    async function previousDemoStep() {
+      await applyDemoStep(Math.max(0, state.demoStepIndex - 1));
+    }
+
+    async function goToDemoStep(index) {
+      await applyDemoStep(index);
+    }
+
+    async function applyDemoStep(index) {
+      state.demoStepIndex = Math.max(0, Math.min(demoSteps.length - 1, index));
+      const step = demoSteps[state.demoStepIndex];
+      if (step.nav) state.activeNav = step.nav;
+      if (step.governanceView) state.governanceView = step.governanceView;
+      if (step.detail) state.activeDetail = step.detail;
+
+      if (step.caseId) {
+        if (!state.cases.length) await loadCases();
+        state.selectedCase = step.caseId;
+        const item = state.cases.find((candidate) => candidate.case_id === step.caseId);
+        if (item?.latest_run_id && state.lastRun?.case_id !== step.caseId) {
+          try {
+            await loadHistoryRun(item.latest_run_id);
+          } catch {
+            state.lastRun = null;
+          }
+        } else if (state.lastRun?.case_id !== step.caseId) {
+          state.lastRun = null;
+          state.selectedRiskId = null;
+          state.selectedEvidenceId = null;
+          state.loadedEvidenceId = null;
+          state.factCache = null;
+        }
+        loadCaseHistory(step.caseId);
+      }
+
+      renderNav();
+      renderReview();
+      renderDetailTabs();
+      renderDetail();
+      renderDemoPanel();
+      setDemoFocus(step.focus);
+    }
+
+    function renderDemoPanel() {
+      const box = $('demoPanel');
+      if (!state.demoMode) {
+        box.hidden = true;
+        return;
+      }
+      const step = demoSteps[state.demoStepIndex];
+      box.hidden = false;
+      box.innerHTML = `
+        <span class="muted">演示步骤 ${state.demoStepIndex + 1}/${demoSteps.length}</span>
+        <h2>${escapeHtml(step.title)}</h2>
+        <p><strong>讲解重点：</strong>${escapeHtml(step.goal)}</p>
+        <p><strong>当前操作：</strong>${escapeHtml(step.action)}</p>
+        <div class="demo-step-list">
+          ${demoSteps.map((item, index) => `
+            <button class="demo-step-dot ${index === state.demoStepIndex ? 'active' : ''}" onclick="goToDemoStep(${index})" title="${escapeHtml(item.title)}">${index + 1}</button>
+          `).join('')}
+        </div>
+        <div class="demo-actions">
+          <button onclick="previousDemoStep()" ${state.demoStepIndex === 0 ? 'disabled' : ''}>上一步</button>
+          <button class="primary" onclick="nextDemoStep()" ${state.demoStepIndex === demoSteps.length - 1 ? 'disabled' : ''}>下一步</button>
+          ${step.caseId && step.nav === 'cases' ? '<button onclick="runSelected()">运行当前案例</button>' : ''}
+          <button onclick="stopDemoMode()">关闭</button>
+        </div>
+      `;
+    }
+
+    function setDemoFocus(target) {
+      const mapping = {
+        nav: 'navPanel',
+        review: 'reviewPanel',
+        detail: 'detailPanel'
+      };
+      ['navPanel', 'reviewPanel', 'detailPanel'].forEach((id) => $(id).classList.remove('demo-focus'));
+      if (target && mapping[target]) $(mapping[target]).classList.add('demo-focus');
+    }
+
+    async function loadCases() {
+      try {
+        state.cases = await fetchJson('/cases');
+        const validCaseIds = new Set(state.cases.map((item) => item.case_id));
+        state.selectedCaseIds = new Set(Array.from(state.selectedCaseIds).filter((caseId) => validCaseIds.has(caseId)));
+        if (!state.selectedCase && state.cases.length) state.selectedCase = state.cases[0].case_id;
+        renderNav();
+        renderReview();
+        const item = selectedCaseItem();
+        if (!state.lastRun && item?.latest_run_id) loadHistoryRun(item.latest_run_id);
+        if (state.selectedCase) loadCaseHistory(state.selectedCase);
+      } catch (err) {
+        $('navList').innerHTML = `<div class="empty">案件加载失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadHistory() {
+      try {
+        state.history = await fetchJson('/history?limit=80');
+        renderNav();
+      } catch (err) {
+        $('navList').innerHTML = `<div class="empty">历史记录加载失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadBatches() {
+      try {
+        state.batches = await fetchJson('/batches?limit=50');
+        if (!state.selectedBatch && state.batches.length) {
+          await loadBatchDetail(state.batches[0].batch_id, false);
+        }
+        renderNav();
+        if (state.activeNav === 'batches') renderReview();
+      } catch (err) {
+        $('navList').innerHTML = `<div class="empty">批次加载失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadBatchDetail(batchId, shouldRender = true) {
+      if (!batchId) return;
+      try {
+        state.selectedBatch = await fetchJson('/batches/' + encodeURIComponent(batchId));
+        if (shouldRender) {
+          renderNav();
+          renderReview();
+        }
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">批次读取失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadCaseHistory(caseId) {
+      if (!caseId) return;
+      try {
+        const records = await fetchJson('/cases/' + encodeURIComponent(caseId) + '/history?limit=1');
+        if (state.selectedCase === caseId) {
+          state.caseHistory = records;
+          if (state.activeNav === 'cases') renderCaseList();
+        }
+      } catch {
+        if (state.selectedCase === caseId) {
+          state.caseHistory = [];
+          if (state.activeNav === 'cases') renderCaseList();
+        }
+      }
+    }
+
+    async function loadSystemStatus() {
+      try {
+        const [rag, llm] = await Promise.all([fetchJson('/rag/status'), fetchJson('/llm/status')]);
+        state.ragStatus = rag;
+        state.llmStatus = llm;
+        const llmText = llm.enabled ? `LLM ${escapeHtml(llm.model || 'enabled')}` : 'LLM 未启用';
+        $('systemStatus').innerHTML = `<span>${llmText}</span><span>·</span><span>RAG ${escapeHtml(rag.active_backend || '-')}</span>`;
+      } catch {
+        $('systemStatus').textContent = '状态不可用';
+      }
+    }
+
+    function setNav(tab) {
+      state.activeNav = tab;
+      renderNav();
+      if (tab === 'history' && !state.history.length) loadHistory();
+      if (tab === 'batches' && !state.batches.length) loadBatches();
+      if (tab === 'import') renderImportPanel();
+      if (tab === 'governance') renderGovernance();
+      renderReview();
+      renderDetail();
+    }
+
+    function setCaseSearch(value) {
+      state.caseSearch = value || '';
+      renderCaseList();
+    }
+
+    function setCaseStatus(value) {
+      state.caseStatus = value || 'all';
+      renderCaseList();
+    }
+
+    function refreshNav() {
+      if (state.activeNav === 'history') loadHistory();
+      else if (state.activeNav === 'batches') loadBatches();
+      else if (state.activeNav === 'import') renderImportPanel();
+      else if (state.activeNav === 'governance') {
+        state.evalSummary = null;
+        state.evalCases = null;
+        state.opsMetrics = null;
+        state.auditEvents = null;
+        state.ragEval = null;
+        loadSystemStatus();
+        renderGovernance();
+      }
+      else loadCases();
+      if (state.selectedCase) loadCaseHistory(state.selectedCase);
+      loadSystemStatus();
+    }
+
+    function filteredCases() {
+      const query = state.caseSearch.trim().toLowerCase();
+      return state.cases.filter((item) => {
+        const matchesStatus = state.caseStatus === 'all' || item.queue_status === state.caseStatus;
+        const haystack = [
+          item.case_id,
+          item.file,
+          item.applicant_name,
+          item.loan_purpose,
+          item.product_type,
+          item.queue_status_label,
+          ...(item.expected_categories || [])
+        ].join(' ').toLowerCase();
+        const matchesQuery = !query || haystack.includes(query);
+        return matchesStatus && matchesQuery;
+      });
+    }
+
+    function renderNav() {
+      $('navCases').classList.toggle('active', state.activeNav === 'cases');
+      $('navImport').classList.toggle('active', state.activeNav === 'import');
+      $('navBatches').classList.toggle('active', state.activeNav === 'batches');
+      $('navHistory').classList.toggle('active', state.activeNav === 'history');
+      $('navGovernance').classList.toggle('active', state.activeNav === 'governance');
+      $('filtersBar').style.display = state.activeNav === 'cases' ? 'grid' : 'none';
+      const filtered = filteredCases();
+      $('navContext').textContent = state.activeNav === 'cases'
+        ? `${filtered.length}/${state.cases.length} 个案件`
+        : (state.activeNav === 'import' ? '进件系统材料导入' : (state.activeNav === 'governance' ? '全局治理与观测' : (state.activeNav === 'batches' ? `${state.batches.length} 个批次` : `${state.history.length} 条历史记录`)));
+      if (state.activeNav === 'governance') renderGovernanceList();
+      else if (state.activeNav === 'import') renderImportPanel();
+      else if (state.activeNav === 'history') renderHistoryList();
+      else if (state.activeNav === 'batches') renderBatchList();
+      else renderCaseList();
+    }
+
+    function renderGovernanceList() {
+      const box = $('navList');
+      const items = [
+        { key: 'eval', title: '评测指标', meta: '风险识别、证据引用、RAG 与 fallback' },
+        { key: 'audit', title: '审计日志', meta: '导入、人审、补件、批次操作追踪' },
+        { key: 'rag', title: 'RAG 检索', meta: '政策库状态、手动检索、检索评测' },
+        { key: 'ops', title: '系统运行', meta: '队列、worker、模型路由和权限模拟' },
+      ];
+      box.innerHTML = items.map((item) => `
+        <button class="list-row ${state.governanceView === item.key ? 'active' : ''}" data-governance-view="${escapeHtml(item.key)}">
+          <span class="row-title">${escapeHtml(item.title)}</span>
+          <span class="row-meta">${escapeHtml(item.meta)}</span>
+        </button>
+      `).join('');
+      box.querySelectorAll('[data-governance-view]').forEach((node) => {
+        node.addEventListener('click', () => {
+          state.governanceView = node.dataset.governanceView;
+          renderGovernanceList();
+          renderGovernance();
+          renderDetail();
+        });
+      });
+    }
+
+    function sampleImportPayload() {
+      return JSON.stringify({
+        case_id: 'import_demo_' + new Date().toISOString().slice(0, 10).replaceAll('-', ''),
+        application: {
+          applicant_name: '导入样例客户',
+          employer_name: '杭州启明科技有限公司',
+          declared_monthly_income: 26000,
+          loan_amount: 180000,
+          loan_term_months: 24,
+          loan_purpose: '经营周转',
+          declared_existing_debt: 60000,
+          channel: '银行进件系统'
+        },
+        income_proof: {
+          person_name: '导入样例客户',
+          employer_name: '杭州启明科技有限公司',
+          monthly_income: 26000,
+          job_title: '销售主管',
+          seal_detected: true
+        },
+        bank_statement: {
+          transactions: [
+            { date: '2026-01-25', summary: '工资', counterparty: '杭州启明科技有限公司', direction: 'in', amount: 11800, balance: 23800 },
+            { date: '2026-02-25', summary: '工资', counterparty: '杭州启明科技有限公司', direction: 'in', amount: 11600, balance: 25100 },
+            { date: '2026-03-02', summary: '临时转入', counterparty: '王某', direction: 'in', amount: 70000, balance: 95100 },
+            { date: '2026-03-03', summary: '转出', counterparty: '王某', direction: 'out', amount: 69500, balance: 25600 }
+          ]
+        },
+        credit_summary: {
+          active_loan_balance: 150000,
+          credit_card_used_amount: 90000,
+          credit_card_total_limit: 130000,
+          current_overdue_count: 0,
+          historical_overdue_count: 1,
+          inquiry_count_3m: 8,
+          new_loan_count_3m: 2
+        },
+        external_checks: [
+          { check_id: 'vf_identity_import', system: '身份二要素核验接口', check_type: 'identity_two_factor', status: 'pass', summary: '姓名与证件号一致。' },
+          { check_id: 'vf_statement_import', system: '银行流水验真接口', check_type: 'bank_statement_authenticity', status: 'pass', summary: '流水文件验真通过。' }
+        ],
+        ground_truth: { expected_categories: ['income_consistency', 'cashflow_anomaly', 'credit_pressure'] }
+      }, null, 2);
+    }
+
+    function renderImportPanel() {
+      const box = $('navList');
+      box.innerHTML = `
+        <div class="detail-block">
+          <h3>进件系统导入</h3>
+          <p class="muted">这里模拟银行/消金已有进件系统把材料推给 Copilot；不是借款人上传端。</p>
+          <label class="muted">上游系统</label>
+          <input id="importSourceSystem" value="upstream_los">
+        </div>
+        <div class="detail-block">
+          <h3>标准 JSON 导入</h3>
+          <textarea id="importJsonInput">${escapeHtml(sampleImportPayload())}</textarea>
+          <div class="action-row">
+            <button class="primary" onclick="importCaseJson()">导入案件</button>
+            <button onclick="resetImportSample()">填入样例</button>
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>材料文件导入</h3>
+          <p class="muted">支持 JSON、ZIP、CSV 流水、TXT/MD 摘要；Excel/PDF 会在环境具备解析库时读取文本层或表格。</p>
+          <input id="importFileInput" type="file" multiple>
+          <div class="action-row">
+            <button onclick="importCaseFiles()">导入文件</button>
+          </div>
+        </div>
+        <div id="importResultBox">${state.lastImportedCase ? renderImportResult(state.lastImportedCase) : '<div class="empty">导入后会生成标准 case，并出现在案件队列。</div>'}</div>
+      `;
+    }
+
+    function resetImportSample() {
+      $('importJsonInput').value = sampleImportPayload();
+    }
+
+    function renderImportResult(result) {
+      return `
+        <div class="case-history">
+          <div class="case-history-title">
+            <span>导入完成</span>
+            <span>${escapeHtml(result.schema_version || '')}</span>
+          </div>
+          <p><strong>${escapeHtml(result.case_id)}</strong></p>
+          <div class="tag-line">
+            ${renderStatusTag(`材料 ${result.document_count || 0} 份`, 'ok')}
+            ${(result.missing_required_documents || []).length ? renderStatusTag(`缺少 ${(result.missing_required_documents || []).join('、')}`, 'warn') : renderStatusTag('材料齐全', 'ok')}
+          </div>
+          <div class="action-row">
+            <button onclick="selectImportedCase('${escapeHtml(result.case_id)}')">查看案件</button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function importCaseJson() {
+      const box = $('importResultBox');
+      try {
+        const payload = JSON.parse($('importJsonInput').value);
+        box.innerHTML = '<div class="loading">导入中...</div>';
+        const result = await fetchJson('/cases/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            case: payload,
+            source_system: $('importSourceSystem').value || 'upstream_los',
+            operator: 'demo_reviewer'
+          })
+        });
+        state.lastImportedCase = result;
+        box.innerHTML = renderImportResult(result);
+        await loadCases();
+      } catch (err) {
+        box.innerHTML = `<div class="empty">导入失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function importCaseFiles() {
+      const input = $('importFileInput');
+      const box = $('importResultBox');
+      if (!input.files.length) {
+        box.innerHTML = '<div class="empty">请选择材料文件。</div>';
+        return;
+      }
+      const form = new FormData();
+      Array.from(input.files).forEach((file) => form.append('files', file));
+      form.append('source_system', $('importSourceSystem').value || 'upstream_los');
+      form.append('operator', 'demo_reviewer');
+      box.innerHTML = '<div class="loading">导入中...</div>';
+      try {
+        const result = await fetchJson('/cases/import/file', { method: 'POST', body: form });
+        state.lastImportedCase = result;
+        box.innerHTML = renderImportResult(result);
+        await loadCases();
+      } catch (err) {
+        box.innerHTML = `<div class="empty">文件导入失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function selectImportedCase(caseId) {
+      state.activeNav = 'cases';
+      state.selectedCase = caseId;
+      await loadCases();
+      selectCase(caseId);
+    }
+
+    function renderCaseList() {
+      const box = $('navList');
+      const items = filteredCases();
+      if (!items.length) {
+        box.innerHTML = '<div class="empty">没有匹配的案件</div>';
+        return;
+      }
+      const selectedCount = state.selectedCaseIds.size;
+      const visibleSelectedCount = items.filter((item) => state.selectedCaseIds.has(item.case_id)).length;
+      box.innerHTML = `
+        <div class="batch-actions">
+          <div class="batch-toolbar">
+            <div class="batch-toolbar-main">
+              <div>
+                <div class="batch-toolbar-title">批量审核池</div>
+                <span class="muted">已选 ${escapeHtml(selectedCount)} 个，当前筛选 ${escapeHtml(items.length)} 个，其中 ${escapeHtml(visibleSelectedCount)} 个已选。</span>
+              </div>
+              <button class="primary" onclick="startBatchForSelected()" ${selectedCount ? '' : 'disabled'}>审核已选（${escapeHtml(selectedCount)}）</button>
+            </div>
+            <div class="batch-toolbar-actions">
+              <button onclick="selectAllFilteredCases()">全选当前筛选</button>
+              <button onclick="invertFilteredCaseSelection()">反选当前筛选</button>
+              <button onclick="clearCaseSelection()" ${selectedCount ? '' : 'disabled'}>清空选择</button>
+              <button onclick="startBatchForFiltered()">审核当前筛选（${escapeHtml(items.length)}）</button>
+            </div>
+            <span class="muted">提交后系统会按案件逐笔审核；个别案件失败不会影响其他案件继续处理。</span>
+          </div>
+        </div>
+      ` + items.map((item) => `
+        <div class="list-row case-row ${state.selectedCase === item.case_id ? 'active' : ''} ${state.selectedCaseIds.has(item.case_id) ? 'selected' : ''}" data-case-id="${escapeHtml(item.case_id)}">
+          <input class="case-check" type="checkbox" data-select-case-id="${escapeHtml(item.case_id)}" ${state.selectedCaseIds.has(item.case_id) ? 'checked' : ''} aria-label="选择 ${escapeHtml(item.case_id)} 加入批量审核">
+          <div class="case-content" data-open-case-id="${escapeHtml(item.case_id)}">
+            <span class="row-title">${escapeHtml(item.applicant_name || item.case_id)}</span>
+            <span class="row-meta">${escapeHtml(item.product_type || '-')} · ${escapeHtml(money(item.loan_amount))} · ${escapeHtml(item.loan_purpose || '-')}</span>
+            ${item.latest_run_id ? `<span class="row-meta">最近审核：${escapeHtml(formatTime(item.latest_finished_at))}</span>` : ''}
+            <span class="tag-line">
+              ${renderStatusTag(item.queue_status_label || queueText[item.queue_status] || '待处理', queueTagClass(item.queue_status))}
+              ${renderCaseBusinessFlags(item)}
+            </span>
+            ${renderCaseLatestSummary(item)}
+          </div>
+        </div>
+      `).join('');
+      box.querySelectorAll('[data-open-case-id]').forEach((node) => {
+        node.addEventListener('click', () => selectCase(node.dataset.openCaseId));
+      });
+      box.querySelectorAll('[data-select-case-id]').forEach((node) => {
+        node.addEventListener('change', () => toggleCaseSelection(node.dataset.selectCaseId, node.checked));
+      });
+      const activeRow = box.querySelector('[data-case-id].active');
+      if (activeRow) activeRow.scrollIntoView({ block: 'nearest' });
+    }
+
+    function filteredCaseIds() {
+      return filteredCases().map((item) => item.case_id);
+    }
+
+    function toggleCaseSelection(caseId, checked) {
+      if (!caseId) return;
+      if (checked) state.selectedCaseIds.add(caseId);
+      else state.selectedCaseIds.delete(caseId);
+      renderCaseList();
+    }
+
+    function selectAllFilteredCases() {
+      filteredCaseIds().forEach((caseId) => state.selectedCaseIds.add(caseId));
+      renderCaseList();
+    }
+
+    function invertFilteredCaseSelection() {
+      filteredCaseIds().forEach((caseId) => {
+        if (state.selectedCaseIds.has(caseId)) state.selectedCaseIds.delete(caseId);
+        else state.selectedCaseIds.add(caseId);
+      });
+      renderCaseList();
+    }
+
+    function clearCaseSelection() {
+      state.selectedCaseIds.clear();
+      renderCaseList();
+    }
+
+    async function startBatchForSelected() {
+      const existing = new Set(state.cases.map((item) => item.case_id));
+      const caseIds = Array.from(state.selectedCaseIds).filter((caseId) => existing.has(caseId));
+      await startBatch(caseIds, 'workbench_selected_cases', {
+        ui_filter: state.caseSearch,
+        ui_status: state.caseStatus,
+        selection_mode: 'manual',
+      });
+    }
+
+    async function startBatchForFiltered() {
+      const caseIds = filteredCaseIds();
+      await startBatch(caseIds, 'workbench_filtered_cases', {
+        ui_filter: state.caseSearch,
+        ui_status: state.caseStatus,
+        selection_mode: 'current_filter',
+      });
+    }
+
+    async function startBatch(caseIds, source, metadata = {}) {
+      if (!caseIds.length) return;
+      try {
+        const batch = await fetchJson('/batches', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            case_ids: caseIds,
+            source,
+            max_attempts: 1,
+            metadata: { ...metadata, selected_count: caseIds.length }
+          })
+        });
+        caseIds.forEach((caseId) => state.selectedCaseIds.delete(caseId));
+        state.selectedBatch = batch;
+        state.activeNav = 'batches';
+        await loadBatches();
+        renderReview();
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">批量审核启动失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderBatchList() {
+      const box = $('navList');
+      if (!state.batches.length) {
+        box.innerHTML = '<div class="empty">暂无批量审核记录</div>';
+        return;
+      }
+      box.innerHTML = state.batches.map((batch) => `
+        <button class="list-row ${state.selectedBatch?.batch_id === batch.batch_id ? 'active' : ''}" data-batch-id="${escapeHtml(batch.batch_id)}">
+          <span class="row-title">${escapeHtml(batchStatusText[batch.status] || batch.status || '-')} · ${escapeHtml(batch.completed_count || 0)}/${escapeHtml(batch.total_count || 0)}</span>
+          <span class="row-meta">${escapeHtml(formatTime(batch.created_at))} · ${escapeHtml(batchSourceText[batch.source] || '批量审核')}</span>
+          <span class="tag-line">
+            ${renderStatusTag(`${batch.completed_count}/${batch.total_count} 完成`, batch.failed_count ? 'warn' : 'ok')}
+            ${batch.running_count ? renderStatusTag(`${batch.running_count} 运行中`, 'warn') : ''}
+            ${batch.queued_count ? renderStatusTag(`${batch.queued_count} 排队`, 'muted') : ''}
+            ${batch.failed_count ? renderStatusTag(`${batch.failed_count} 失败`, 'danger') : ''}
+          </span>
+        </button>
+      `).join('');
+      box.querySelectorAll('[data-batch-id]').forEach((node) => {
+        node.addEventListener('click', () => loadBatchDetail(node.dataset.batchId));
+      });
+    }
+
+    function renderCaseLatestSummary(item) {
+      const job = jobForCase(item.case_id);
+      const tags = [];
+      if (job) {
+        tags.push(renderStatusTag(`审核中 ${jobCompletedNodeCount(job)}/${jobNodeCount(job)}`, 'warn'));
+        tags.push(renderStatusTag(jobElapsed(job), 'muted'));
+      }
+      if (item.latest_run_id) {
+        tags.push(renderStatusTag(`${item.latest_risk_count || 0} 个风险`, item.latest_risk_count ? 'warn' : 'ok'));
+        if (item.latest_pending_review_task_count) tags.push(renderStatusTag(`${item.latest_pending_review_task_count} 个待办`, 'danger'));
+        const external = item.latest_external_verification || {};
+        if (external.failed_or_warn_count) tags.push(renderStatusTag(`核验异常 ${external.failed_or_warn_count}`, 'danger'));
+      }
+      return tags.length ? `<span class="tag-line">${tags.join('')}</span>` : '';
+    }
+
+    function renderCaseBusinessFlags(item) {
+      const flags = [];
+      const external = item.latest_external_verification || {};
+      if (external.failed_or_warn_count) {
+        flags.push(renderStatusTag('核验异常', 'danger'));
+      } else if (!item.latest_run_id && item.external_check_count) {
+        flags.push(renderStatusTag('已接入核验', 'muted'));
+      }
+      if (!item.latest_run_id && Number(item.credit_inquiry_count_3m || 0) >= 6) {
+        flags.push(renderStatusTag('查询偏多', 'warn'));
+      }
+      return flags.join('');
+    }
+
+    function renderSelectedCaseHistory() {
+      const job = activeJob();
+      const latest = state.caseHistory[0];
+      const jobHtml = job ? `
+        <button class="list-row active" data-job-id="${escapeHtml(job.job_id)}">
+          <span class="row-title"><span class="spinner"></span>审核处理中</span>
+          <span class="row-meta">${escapeHtml(nodeText[job.active_node] || batchStatusText[job.status] || '-')}</span>
+          <span class="tag-line">
+            ${renderStatusTag(`${jobCompletedNodeCount(job)}/${jobNodeCount(job)} 步`, 'warn')}
+            ${renderStatusTag(`计时 ${jobElapsed(job)}`, 'muted')}
+          </span>
+        </button>
+      ` : '';
+      const historyHtml = latest ? `
+        <button class="list-row ${state.lastRun?.run_id === latest.run_id ? 'active' : ''}" data-run-id="${escapeHtml(latest.run_id)}">
+          <span class="row-title">最新审核结果</span>
+          <span class="row-meta">${escapeHtml(formatTime(latest.finished_at))}</span>
+          ${renderHistoryTags(latest)}
+        </button>
+      ` : '<div class="muted">该案件暂无历史审核记录。</div>';
+      return `
+        <div class="case-history">
+          <div class="case-history-title">
+            <span>当前案件记录</span>
+            <span>${latest ? '最新 1 条' : '0 条'}</span>
+          </div>
+          ${jobHtml}${historyHtml}
+        </div>
+      `;
+    }
+
+    function renderHistoryList() {
+      const box = $('navList');
+      if (!state.history.length) {
+        box.innerHTML = '<div class="empty">暂无历史审核记录</div>';
+        return;
+      }
+      box.innerHTML = state.history.map((item) => `
+        <button class="list-row ${state.lastRun?.run_id === item.run_id ? 'active' : ''}" data-run-id="${escapeHtml(item.run_id)}">
+          <span class="row-title">${escapeHtml(item.case_id)}</span>
+          <span class="row-meta">${escapeHtml(shortId(item.run_id))} · ${escapeHtml(formatTime(item.finished_at))}</span>
+          ${renderHistoryTags(item)}
+        </button>
+      `).join('');
+      box.querySelectorAll('[data-run-id]').forEach((node) => {
+        node.addEventListener('click', () => loadHistoryRun(node.dataset.runId));
+      });
+    }
+
+    function renderHistoryTags(item) {
+      const external = item.external_verification || {};
+      return `
+        <span class="tag-line">
+          ${renderStatusTag(`${item.risk_count ?? 0} 风险`, item.risk_count ? 'warn' : 'ok')}
+          ${item.review_task_count ? renderStatusTag(`${item.review_task_count} 任务`, 'warn') : ''}
+          ${item.pending_review_task_count ? renderStatusTag(`${item.pending_review_task_count} 待处理`, 'danger') : ''}
+          ${external.failed_or_warn_count ? renderStatusTag(`核验异常 ${external.failed_or_warn_count}`, 'danger') : ''}
+        </span>
+      `;
+    }
+
+    function selectCase(caseId) {
+      state.selectedCase = caseId;
+      state.caseHistory = [];
+      const item = state.cases.find((candidate) => candidate.case_id === caseId);
+      if (item?.latest_run_id) {
+        loadHistoryRun(item.latest_run_id);
+      } else {
+        state.lastRun = null;
+        state.selectedRiskId = null;
+        state.selectedEvidenceId = null;
+        state.loadedEvidenceId = null;
+        state.factCache = null;
+        state.activeDetail = 'report';
+        renderNav();
+        renderReview();
+        renderDetailTabs();
+        renderDetail();
+      }
+      loadCaseHistory(caseId);
+    }
+
+    async function runSelected() {
+      if (!state.selectedCase || activeJob()) return;
+      if (state.lastRun?.case_id !== state.selectedCase) {
+        state.lastRun = null;
+        state.selectedRiskId = null;
+        state.selectedEvidenceId = null;
+        state.loadedEvidenceId = null;
+        state.factCache = null;
+      }
+      renderReview();
+      try {
+        const job = await fetchJson('/runs/' + encodeURIComponent(state.selectedCase) + '/jobs', { method: 'POST' });
+        state.activeJobsByCase[state.selectedCase] = job;
+        renderReview();
+        renderDetailTabs();
+        renderDetail();
+        pollJob(job.job_id);
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">审核失败：${escapeHtml(err.message)}</div>`;
+        renderRunButton();
+      }
+    }
+
+    async function pollJob(jobId) {
+      if (state.jobPollTimers[jobId]) window.clearTimeout(state.jobPollTimers[jobId]);
+      try {
+        const job = await fetchJson('/jobs/' + encodeURIComponent(jobId));
+        state.activeJobsByCase[job.case_id] = job;
+        if (state.selectedCase === job.case_id) {
+          renderReview();
+          renderNav();
+        }
+        if (isJobRunning(job)) {
+          state.jobPollTimers[jobId] = window.setTimeout(() => pollJob(jobId), 850);
+          return;
+        }
+        window.clearTimeout(state.jobPollTimers[jobId]);
+        delete state.jobPollTimers[jobId];
+        delete state.activeJobsByCase[job.case_id];
+        if (job.status === 'completed' && job.result) {
+          if (state.selectedCase === job.case_id) {
+            state.lastRun = job.result;
+            state.selectedRiskId = currentRisks()[0]?.risk_id || null;
+            state.selectedEvidenceId = currentRisk()?.evidence_ids?.[0] || state.lastRun.evidence_spans?.[0]?.evidence_id || null;
+            state.loadedEvidenceId = null;
+            state.factCache = null;
+            state.activeDetail = 'report';
+            renderReview();
+            renderDetailTabs();
+            renderDetail();
+          }
+          await Promise.all([loadHistory(), loadCases(), loadCaseHistory(job.case_id)]);
+        } else if (state.selectedCase === job.case_id) {
+          renderProgress(job);
+          renderRunButton();
+        }
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">运行状态读取失败：${escapeHtml(err.message)}</div>`;
+        renderRunButton();
+      }
+    }
+
+    async function loadHistoryRun(runId) {
+      try {
+        state.lastRun = await fetchJson('/history/' + encodeURIComponent(runId));
+        state.selectedCase = state.lastRun.case_id;
+        state.caseHistory = [];
+        state.selectedRiskId = currentRisks()[0]?.risk_id || null;
+        state.selectedEvidenceId = currentRisk()?.evidence_ids?.[0] || state.lastRun.evidence_spans?.[0]?.evidence_id || null;
+        state.loadedEvidenceId = null;
+        state.factCache = null;
+        state.activeDetail = 'report';
+        renderNav();
+        renderReview();
+        renderDetailTabs();
+        renderDetail();
+        loadCaseHistory(state.selectedCase);
+      } catch (err) {
+        $('detail').innerHTML = `<div class="empty">历史记录读取失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderReview() {
+      renderRunButton();
+      renderRunSummary();
+      renderRisks();
+    }
+
+    function renderRunButton() {
+      if (state.activeNav === 'batches') {
+        const button = $('runButton');
+        button.disabled = true;
+        button.innerHTML = '批次查看';
+        return;
+      }
+      if (state.activeNav === 'governance') {
+        const button = $('runButton');
+        button.disabled = true;
+        button.innerHTML = '治理中心';
+        return;
+      }
+      if (state.activeNav === 'import') {
+        const button = $('runButton');
+        button.disabled = true;
+        button.innerHTML = '导入后审核';
+        return;
+      }
+      const job = activeJob();
+      const button = $('runButton');
+      button.disabled = !state.selectedCase || Boolean(job);
+      button.innerHTML = job ? '<span class="spinner light"></span>审核中' : '运行审核';
+    }
+
+    function renderRunSummary() {
+      if (state.activeNav === 'batches') {
+        $('reviewTitle').textContent = '批次进度';
+        const batch = state.selectedBatch;
+        $('reviewContext').textContent = batch ? `${batchStatusText[batch.status] || batch.status || '-'} · ${batch.completed_count || 0}/${batch.total_count || 0}` : '请选择批次';
+        $('runSummary').innerHTML = batch ? `
+          <div class="summary-grid">
+            ${metric('总任务', batch.total_count || 0)}
+            ${metric('已完成', batch.completed_count || 0)}
+            ${metric('运行中', batch.running_count || 0)}
+            ${metric('失败', batch.failed_count || 0)}
+          </div>
+          <div class="tag-line">
+            ${renderStatusTag(batchStatusText[batch.status] || batch.status || '-', batch.failed_count ? 'warn' : 'ok')}
+          </div>
+        ` : `
+          <div class="summary-grid">
+            ${metric('总任务', '-')}
+            ${metric('已完成', '-')}
+            ${metric('运行中', '-')}
+            ${metric('失败', '-')}
+          </div>
+        `;
+        return;
+      }
+      if (state.activeNav === 'governance') {
+        $('reviewTitle').textContent = '治理中心';
+        $('reviewContext').textContent = governanceTitle(state.governanceView);
+        const ops = state.opsMetrics || {};
+        const queue = ops.queue || state.queueStatus || {};
+        const worker = queue.worker || {};
+        $('runSummary').innerHTML = `
+          <div class="summary-grid">
+            ${metric('运行记录', ops.runs?.total ?? '-')}
+            ${metric('Worker', worker.started ? '运行中' : '-')}
+            ${metric('并发', worker.concurrency ?? '-')}
+            ${metric('RAG', state.ragStatus?.active_backend || '-')}
+          </div>
+        `;
+        return;
+      }
+      $('reviewTitle').textContent = '风险复核';
+      if (state.activeNav === 'import') {
+        $('reviewTitle').textContent = '导入预检';
+        $('reviewContext').textContent = '进件导入';
+        $('runSummary').innerHTML = `
+          <div class="summary-grid">
+            ${metric('导入方式', 'JSON / ZIP / CSV / TXT')}
+            ${metric('导入后', '进入案件队列')}
+            ${metric('审核方式', '单案或批量')}
+            ${metric('重点', '标准 schema')}
+          </div>
+        `;
+        return;
+      }
+      const job = activeJob();
+      if (job) {
+        $('reviewContext').textContent = `${caseDisplayName(job.case_id)} · 审核处理中`;
+        $('runSummary').innerHTML = `
+          <div class="summary-grid">
+            ${metric('案件', caseDisplayName(job.case_id))}
+            ${metric('当前步骤', nodeText[job.active_node] || job.status)}
+            ${metric('进度', `${jobCompletedNodeCount(job)}/${jobNodeCount(job)}`)}
+            ${metric('计时', jobElapsed(job))}
+          </div>
+          <div class="tag-line">
+            ${renderStatusTag('处理中', 'warn')}
+          </div>
+        `;
+        return;
+      }
+      if (!state.lastRun) {
+        const item = selectedCaseItem();
+        $('reviewContext').textContent = state.selectedCase ? `${caseDisplayName(state.selectedCase)} · 未运行` : '请选择案件';
+        $('runSummary').innerHTML = `
+          <div class="summary-grid">
+            ${metric('申请人', item?.applicant_name || '-')}
+            ${metric('申请金额', money(item?.loan_amount))}
+            ${metric('贷款用途', item?.loan_purpose || '-')}
+            ${metric('队列状态', item?.queue_status_label || queueText[item?.queue_status] || '-')}
+          </div>
+        `;
+        return;
+      }
+
+      const risks = currentRisks();
+      const tasks = state.lastRun.extracted_facts?.review_tasks || [];
+      const external = state.lastRun.extracted_facts?.external_verification_summary || {};
+      $('reviewContext').textContent = `${caseDisplayName(state.lastRun.case_id)} · 最近审核结果`;
+      $('runSummary').innerHTML = `
+        <div class="summary-grid">
+          ${metric('风险点', risks.length)}
+          ${metric('证据片段', state.lastRun.evidence_spans?.length || 0)}
+          ${metric('复核任务', tasks.length)}
+          ${metric('核验异常', external.failed_or_warn_count || 0)}
+        </div>
+      `;
+    }
+
+    function renderRisks() {
+      const box = $('risks');
+      if (state.activeNav === 'governance') {
+        renderGovernance();
+        return;
+      }
+      if (state.activeNav === 'batches') {
+        renderBatchOverview();
+        return;
+      }
+      if (state.activeNav === 'import') {
+        box.innerHTML = '<div class="empty">左侧导入材料后，系统会生成标准案件；选择该案件即可运行审核。</div>';
+        return;
+      }
+      const job = activeJob();
+      if (job) {
+        if (state.lastRun?.case_id === job.case_id) {
+          const risks = currentRisks();
+          box.innerHTML = `
+            ${renderProgressHtml(job)}
+            <div class="detail-block">
+              <h3>上一版审核结果</h3>
+              <p class="muted">新审核完成前，当前风险卡和报告仍然保留；完成后自动覆盖为最新结果。</p>
+            </div>
+            ${risks.length ? renderRiskCardsHtml(risks) : '<div class="empty">上一版未识别到需要复核的风险点。</div>'}
+          `;
+          bindRiskInteractions(box);
+        } else {
+          renderProgress(job);
+        }
+        return;
+      }
+      if (!state.lastRun) {
+        box.innerHTML = `<div class="empty">${state.selectedCase ? '已选择案件，点击运行审核后会在这里流式显示处理步骤。' : '请从左侧案件队列选择一个审核对象。'}</div>`;
+        return;
+      }
+      const risks = currentRisks();
+      if (!risks.length) {
+        box.innerHTML = '<div class="empty">未识别到需要复核的风险点。该结果仍需人工按机构口径确认。</div>';
+        return;
+      }
+      box.innerHTML = renderRiskCardsHtml(risks);
+      bindRiskInteractions(box);
+    }
+
+    function governanceTitle(view) {
+      return {
+        eval: '评测指标',
+        audit: '审计日志',
+        rag: 'RAG 检索治理',
+        ops: '系统运行状态'
+      }[view] || '治理中心';
+    }
+
+    function renderGovernance() {
+      const box = $('risks');
+      $('reviewTitle').textContent = '治理中心';
+      $('reviewContext').textContent = governanceTitle(state.governanceView);
+      if (state.governanceView === 'eval') {
+        if (!state.evalSummary || !state.evalCases || !state.opsMetrics) {
+          box.innerHTML = '<div class="loading">读取评测指标中...</div>';
+          loadGovernanceEval();
+          return;
+        }
+        box.innerHTML = evalBodyHtml();
+        return;
+      }
+      if (state.governanceView === 'audit') {
+        if (!state.auditEvents) {
+          box.innerHTML = '<div class="loading">读取审计日志中...</div>';
+          loadGovernanceAudit();
+          return;
+        }
+        box.innerHTML = auditBodyHtml();
+        return;
+      }
+      if (state.governanceView === 'rag') {
+        box.innerHTML = renderGovernanceRag();
+        return;
+      }
+      if (state.governanceView === 'ops') {
+        if (!state.opsMetrics || !state.authSession) {
+          box.innerHTML = '<div class="loading">读取系统状态中...</div>';
+          loadGovernanceOps();
+          return;
+        }
+        box.innerHTML = opsBodyHtml();
+      }
+    }
+
+    async function loadGovernanceEval() {
+      try {
+        const [summary, cases, ops] = await Promise.all([
+          fetchJson('/eval/summary'),
+          fetchJson('/eval/cases'),
+          fetchJson('/ops/metrics')
+        ]);
+        state.evalSummary = summary;
+        state.evalCases = cases;
+        state.opsMetrics = ops;
+        if (state.activeNav === 'governance' && state.governanceView === 'eval') {
+          renderRunSummary();
+          renderGovernance();
+        }
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">评测指标读取失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadGovernanceAudit() {
+      try {
+        state.auditEvents = await fetchJson('/audit?limit=120');
+        if (state.activeNav === 'governance' && state.governanceView === 'audit') renderGovernance();
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">审计日志读取失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadGovernanceOps() {
+      try {
+        const [ops, auth] = await Promise.all([
+          fetchJson('/ops/metrics'),
+          fetchJson('/auth/session')
+        ]);
+        state.opsMetrics = ops;
+        state.authSession = auth;
+        if (state.activeNav === 'governance' && state.governanceView === 'ops') {
+          renderRunSummary();
+          renderGovernance();
+        }
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">系统状态读取失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderGovernanceRag() {
+      const status = state.ragStatus || {};
+      return `
+        <div class="detail-block">
+          <h3>政策库状态</h3>
+          <div class="fact-grid">
+            ${kv('后端', status.active_backend || '-')}
+            ${kv('Embedding', status.embedding?.model || status.embedding_model || '-')}
+            ${kv('Reranker', status.reranker?.model || status.reranker_model || '-')}
+            ${kv('向量条数', status.row_count || status.document_count || status.chunk_count || '-')}
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>检索评测</h3>
+          <div id="ragEvalBox">${renderRagEvalBlock()}</div>
+        </div>
+        <div class="detail-block">
+          <h3>手动检索测试</h3>
+          <p class="muted">这是系统治理工具，用来检查政策库召回质量；不是信审员日常审核入口。</p>
+          <div class="lookup-row">
+            <input id="ragQuery" value="收入证明高于工资流水">
+            <button class="primary" onclick="runRagSearch()">检索</button>
+          </div>
+          <input id="ragTags" value="income,statement">
+          <div id="ragResult" class="policy-list"><div class="empty">检索后展示命中的政策条款。</div></div>
+        </div>
+      `;
+    }
+
+    function opsBodyHtml() {
+      const ops = state.opsMetrics || {};
+      const queue = ops.queue || {};
+      const worker = queue.worker || {};
+      const auth = state.authSession || {};
+      return `
+        <div class="detail-block">
+          <h3>队列与 Worker</h3>
+          <div class="fact-grid">
+            ${kv('队列后端', queue.backend || '-')}
+            ${kv('Worker', worker.started ? '运行中' : '未启动')}
+            ${kv('并发数', worker.concurrency ?? '-')}
+            ${kv('活动任务', worker.active_futures ?? '-')}
+            ${kv('最后心跳', worker.last_heartbeat_at ? formatTime(worker.last_heartbeat_at) : '-')}
+            ${kv('RPM 限流', worker.provider_rpm_limit ?? '未启用')}
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>运行与成本观察</h3>
+          <div class="fact-grid">
+            ${kv('历史运行', ops.runs?.total ?? 0)}
+            ${kv('LLM 运行', ops.runs?.llm_runs ?? 0)}
+            ${kv('Fallback 运行', ops.runs?.fallback_runs ?? 0)}
+            ${kv('平均风险数', ops.runs?.avg_risk_count ?? 0)}
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>权限模拟</h3>
+          <div class="fact-grid">
+            ${kv('操作员', auth.operator || '-')}
+            ${kv('角色', auth.role || '-')}
+            ${kv('模式', auth.mode || '-')}
+            ${kv('权限数', (auth.permissions || []).length)}
+          </div>
+          <p class="muted">${escapeHtml(auth.note || '')}</p>
+        </div>
+        ${renderDebugJson('查看系统状态 JSON', { ops: state.opsMetrics, auth: state.authSession })}
+      `;
+    }
+
+    function renderRiskCardsHtml(risks) {
+      const evidence = evidenceById();
+      const policies = policyById();
+      return risks.map((risk) => `
+        <article class="risk-card ${escapeHtml(risk.severity)} ${state.selectedRiskId === risk.risk_id ? 'active' : ''}" data-risk-id="${escapeHtml(risk.risk_id)}">
+          <div class="risk-top">
+            <h3 class="risk-title">${escapeHtml(businessText(risk.title))}</h3>
+            <span class="severity ${escapeHtml(risk.severity)}">${escapeHtml(severityText[risk.severity] || risk.severity)}</span>
+          </div>
+          <div class="risk-meta">${escapeHtml(categoryText[risk.category] || risk.category)} · ${(risk.evidence_ids || []).length} 条证据</div>
+          <p class="risk-desc">${escapeHtml(businessText(risk.description))}</p>
+          <p class="risk-action"><strong>复核建议：</strong>${escapeHtml(businessText(risk.suggested_action || '-'))}</p>
+          ${renderPolicySummary(risk, policies)}
+          ${renderRiskReviewStatus(risk)}
+          ${renderRiskActions(risk)}
+          <div class="evidence-list">
+            ${(risk.evidence_ids || []).slice(0, 3).map((id) => renderEvidenceChip(id, evidence[id])).join('')}
+            ${(risk.evidence_ids || []).length > 3 ? `<span class="muted">还有 ${(risk.evidence_ids || []).length - 3} 条证据，可在右侧“证据”页查看。</span>` : ''}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderPolicySummary(risk, policies) {
+      const titles = (risk.policy_refs || [])
+        .map((id) => policies[id])
+        .filter(Boolean)
+        .map((policy) => policy.title || policy.source || '')
+        .filter(Boolean);
+      if (!titles.length) return '';
+      return `
+        <div class="risk-support">
+          <strong>政策口径</strong>
+          ${escapeHtml(titles.slice(0, 2).join('；'))}${titles.length > 2 ? ' 等' : ''}
+        </div>
+      `;
+    }
+
+    function renderBatchOverview() {
+      const box = $('risks');
+      const batch = state.selectedBatch;
+      if (!batch) {
+        box.innerHTML = '<div class="empty">请选择左侧批次，或在案件页点击“批量审核当前筛选”。</div>';
+        return;
+      }
+      const jobs = batch.jobs || [];
+      const cost = batch.cost_summary || {};
+      box.innerHTML = `
+        <div class="detail-block">
+          <h3>批次进度</h3>
+          <div class="operator-note">
+            当前批次会按案件逐笔生成风险点、证据依据和复核建议；失败案件可单独重试，不影响已完成案件。
+          </div>
+          <div class="summary-grid">
+            ${metric('总任务', batch.total_count || 0)}
+            ${metric('已完成', batch.completed_count || 0)}
+            ${metric('失败', batch.failed_count || 0)}
+            ${metric('平均耗时', cost.avg_duration_seconds ? `${cost.avg_duration_seconds}s` : '-')}
+          </div>
+          <div class="tag-line">
+            ${renderStatusTag(`${batch.completed_count}/${batch.total_count} 完成`, batch.failed_count ? 'warn' : 'ok')}
+            ${batch.running_count ? renderStatusTag(`${batch.running_count} 运行中`, 'warn') : ''}
+            ${batch.queued_count ? renderStatusTag(`${batch.queued_count} 排队`, 'muted') : ''}
+            ${batch.failed_count ? renderStatusTag(`${batch.failed_count} 失败`, 'danger') : ''}
+          </div>
+          <div class="tag-line">
+            ${renderStatusTag(`模型调用 ${cost.llm_calls_used || 0} 次`, 'muted')}
+            ${renderStatusTag(`估算 Tokens ${cost.estimated_prompt_tokens || 0}`, 'muted')}
+            ${(cost.models || []).length ? renderStatusTag(`模型 ${(cost.models || []).join('、')}`, 'muted') : ''}
+          </div>
+          <div class="action-row">
+            <button onclick="cancelBatch(event, '${escapeHtml(batch.batch_id)}')" ${batch.queued_count || batch.running_count ? '' : 'disabled'}>取消未开始任务</button>
+            <button onclick="retryFailedBatch(event, '${escapeHtml(batch.batch_id)}')" ${batch.failed_count ? '' : 'disabled'}>只重试失败任务</button>
+          </div>
+        </div>
+        <div class="item-list">
+          ${jobs.length ? jobs.map(renderBatchJobCard).join('') : '<div class="empty">暂无任务明细。</div>'}
+        </div>
+      `;
+    }
+
+    function renderBatchJobCard(job) {
+      const cls = job.status === 'completed' ? 'ok' : (job.status === 'failed' ? 'danger' : (job.status === 'running' ? 'warn' : 'muted'));
+      return `
+        <div class="task-row">
+          <strong>${escapeHtml(caseDisplayName(job.case_id) || job.case_id || '案件')}</strong>
+          <div class="tag-line">
+            ${renderStatusTag(batchStatusText[job.status] || job.status || '-', cls)}
+            ${job.attempts ? renderStatusTag(`尝试 ${job.attempts}/${job.max_attempts || 1}`, 'muted') : ''}
+            ${job.active_node ? renderStatusTag(nodeText[job.active_node] || job.active_node, 'warn') : ''}
+          </div>
+          ${job.error ? `<p class="muted">${escapeHtml(job.error)}</p>` : ''}
+          <div class="action-row">
+            ${job.run_id ? `<button onclick="loadHistoryRun('${escapeHtml(job.run_id)}')">查看审核结果</button>` : ''}
+            ${job.status === 'failed' ? `<button onclick="retryJob(event, '${escapeHtml(job.job_id)}')">重试</button>` : ''}
+            ${job.status === 'queued' || job.status === 'running' ? `<button onclick="cancelJob(event, '${escapeHtml(job.job_id)}')">取消</button>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    async function retryJob(event, jobId) {
+      event?.stopPropagation();
+      try {
+        await fetchJson('/jobs/' + encodeURIComponent(jobId) + '/retry', { method: 'POST' });
+        if (state.selectedBatch?.batch_id) await loadBatchDetail(state.selectedBatch.batch_id);
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">重试失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function cancelJob(event, jobId) {
+      event?.stopPropagation();
+      try {
+        await fetchJson('/jobs/' + encodeURIComponent(jobId) + '/cancel', { method: 'POST' });
+        if (state.selectedBatch?.batch_id) await loadBatchDetail(state.selectedBatch.batch_id);
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">取消任务失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function cancelBatch(event, batchId) {
+      event?.stopPropagation();
+      try {
+        state.selectedBatch = await fetchJson('/batches/' + encodeURIComponent(batchId) + '/cancel', { method: 'POST' });
+        await loadBatches();
+        renderReview();
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">取消批次失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function retryFailedBatch(event, batchId) {
+      event?.stopPropagation();
+      try {
+        state.selectedBatch = await fetchJson('/batches/' + encodeURIComponent(batchId) + '/retry-failed', { method: 'POST' });
+        await loadBatches();
+        renderReview();
+      } catch (err) {
+        $('risks').innerHTML = `<div class="empty">重试失败任务失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function bindRiskInteractions(container) {
+      container.querySelectorAll('[data-risk-id]').forEach((node) => {
+        node.addEventListener('click', (event) => {
+          if (event.target.closest('button')) return;
+          selectRisk(node.dataset.riskId);
+        });
+      });
+      container.querySelectorAll('[data-evidence-id]').forEach((node) => {
+        node.addEventListener('click', (event) => {
+          event.stopPropagation();
+          selectEvidence(node.dataset.evidenceId);
+        });
+      });
+    }
+
+    function renderRuleSignal(risk) {
+      const code = risk.risk_code || 'UNMAPPED_RISK';
+      const rule = risk.rule_id || 'LLM_OR_UNMAPPED';
+      return `
+        <div class="rule-signal">
+          <strong>结构化风险信号</strong>
+          ${escapeHtml(code)} · ${escapeHtml(rule)}<br>
+          ${escapeHtml(compactFeatureValues(risk.feature_values))}
+        </div>
+      `;
+    }
+
+    function compactFeatureValues(values) {
+      if (!values || typeof values !== 'object') return '-';
+      return Object.entries(values)
+        .filter(([key]) => !['threshold', 'suspicious_terms'].includes(key))
+        .slice(0, 5)
+        .map(([key, value]) => `${key}=${formatValue(value)}`)
+        .join('；') || '-';
+    }
+
+    function renderRiskReviewStatus(risk) {
+      const status = risk.human_review_status;
+      if (!status) return '';
+      const className = status === 'confirmed' ? 'ok' : (status === 'false_positive' ? 'warn' : 'muted');
+      return `<div class="tag-line">${renderStatusTag(humanReviewStatusText[status] || status, className)}${risk.human_review_note ? renderStatusTag(risk.human_review_note, 'muted') : ''}</div>`;
+    }
+
+    function renderRiskActions(risk) {
+      return `
+        <div class="action-row">
+          <button onclick="reviewRisk(event, '${escapeHtml(risk.risk_id)}', 'confirmed')">确认风险</button>
+          <button onclick="reviewRisk(event, '${escapeHtml(risk.risk_id)}', 'false_positive')">标记误报</button>
+          <button onclick="reviewRisk(event, '${escapeHtml(risk.risk_id)}', 'supplement_required')">转补件</button>
+        </div>
+      `;
+    }
+
+    function renderPolicyMini(policy, fallbackId, riskId) {
+      if (!policy) {
+        return `<div class="policy-mini"><strong>${escapeHtml(fallbackId)}</strong><p>本次结果中未找到该政策详情。</p></div>`;
+      }
+      const reason = policy?._match_reasons?.[riskId] || '';
+      return `
+        <div class="policy-mini">
+          <strong>${escapeHtml(policy.policy_id)} · ${escapeHtml(policy.title || '-')}</strong>
+          ${renderPolicyScoreTags(policy)}
+          <p>${escapeHtml((policy.text || '').slice(0, 180))}</p>
+          ${reason ? `<p class="muted">引用解释：${escapeHtml(reason)}</p>` : ''}
+        </div>
+      `;
+    }
+
+    function formatScore(value) {
+      if (value === null || value === undefined || value === '') return '-';
+      const num = Number(value);
+      return Number.isFinite(num) ? num.toFixed(3) : String(value);
+    }
+
+    function renderPolicyScoreTags(policy) {
+      return `
+        <div class="score-row">
+          ${renderStatusTag(policy._retrieval_backend || 'unknown', policy._retrieval_backend === 'milvus' ? 'ok' : 'warn')}
+          ${renderStatusTag(`vector ${formatScore(policy._score)}`, 'muted')}
+          ${renderStatusTag(`hybrid ${formatScore(policy._hybrid_score)}`, 'muted')}
+          ${renderStatusTag(`rerank ${formatScore(policy._rerank_score)}`, 'muted')}
+          ${renderStatusTag(`final ${formatScore(policy._final_rank_score)}`, 'muted')}
+        </div>
+      `;
+    }
+
+    function renderEvidenceChip(id, evidence) {
+      const location = evidence ? readableEvidenceLocation(evidence) : '未找到证据';
+      const excerpt = readableEvidenceText(evidence);
+      return `
+        <button class="evidence-chip ${state.selectedEvidenceId === id ? 'active' : ''}" data-evidence-id="${escapeHtml(id)}">
+          <strong>证据</strong> <span class="muted">${escapeHtml(location)}</span><br>
+          ${escapeHtml(excerpt.slice(0, 120))}
+        </button>
+      `;
+    }
+
+    function readableEvidenceLocation(evidence) {
+      if (!evidence) return '-';
+      const docText = {
+        loan_application: '申请表',
+        income_proof: '收入证明',
+        bank_statement: '银行流水',
+        credit_summary: '征信摘要',
+        external_verification: '外部核验',
+        verification_results: '外部核验',
+      }[evidence.document_type] || evidence.document_type || '材料';
+      const parts = [docText];
+      if (evidence.page) parts.push(`第 ${evidence.page} 页`);
+      if (evidence.table_row) parts.push(`第 ${evidence.table_row} 行`);
+      return parts.join(' · ');
+    }
+
+    function readableEvidenceText(evidence) {
+      if (!evidence) return '';
+      const parsed = evidence.parsed_value || {};
+      if (evidence.document_type === 'external_verification' && parsed && typeof parsed === 'object') {
+        const parts = [
+          parsed.system ? `接口：${parsed.system}` : '',
+          parsed.check_type ? `类型：${externalCheckTypeText[parsed.check_type] || parsed.check_type}` : '',
+          parsed.status ? `状态：${externalStatusText[parsed.status] || parsed.status}` : '',
+          parsed.conclusion ? `结论：${parsed.conclusion}` : '',
+          parsed.summary ? `说明：${parsed.summary}` : '',
+        ].filter(Boolean);
+        return parts.join('；');
+      }
+      if (evidence.document_type === 'bank_statement' && parsed && typeof parsed === 'object') {
+        const direction = parsed.direction === 'in' ? '收入' : (parsed.direction === 'out' ? '支出' : '交易');
+        return [
+          parsed.date || '',
+          parsed.summary || '',
+          parsed.counterparty ? `对手方：${parsed.counterparty}` : '',
+          `${direction} ${money(parsed.amount)}`,
+          parsed.balance !== undefined ? `余额 ${money(parsed.balance)}` : '',
+        ].filter(Boolean).join('；');
+      }
+      const excerpt = evidence.text_excerpt || '';
+      const fieldMatch = excerpt.match(/^([a-zA-Z0-9_]+):\s*(.*)$/);
+      if (fieldMatch) {
+        return `${evidenceFieldText[fieldMatch[1]] || fieldMatch[1]}：${fieldMatch[2]}`;
+      }
+      return excerpt;
+    }
+
+    function renderProgress(job) {
+      const box = $('risks');
+      box.innerHTML = renderProgressHtml(job);
+    }
+
+    function renderProgressHtml(job) {
+      const events = job.events || [];
+      const visibleEvents = events.filter((event) => [
+        'queued',
+        'run_started',
+        'node_started',
+        'node_completed',
+        'run_completed',
+        'history_saved',
+        'run_failed',
+        'job_failed'
+      ].includes(event.event_type));
+      const lastEvent = visibleEvents[visibleEvents.length - 1] || {};
+      return `
+        <div class="progress-head">
+          <div>
+            <strong>${isJobRunning(job) ? '<span class="spinner"></span>' : ''}${escapeHtml(caseDisplayName(job.case_id))} 审核处理中</strong>
+            <span>${escapeHtml(nodeText[job.active_node] || lastEvent.message || batchStatusText[job.status] || job.status)} · 用时 ${escapeHtml(jobElapsed(job))}</span>
+          </div>
+          ${renderStatusTag(batchStatusText[job.status] || job.status, job.status === 'failed' ? 'danger' : 'warn')}
+        </div>
+        <div class="progress-list">
+          ${visibleEvents.map((event) => renderProgressEvent(event, job)).join('')}
+        </div>
+      `;
+    }
+
+    function renderProgressEvent(event, job) {
+      const isDone = ['node_completed', 'run_completed', 'history_saved'].includes(event.event_type);
+      const isFailed = ['run_failed', 'job_failed'].includes(event.event_type);
+      const className = isFailed ? 'failed' : (isDone ? 'done' : 'running');
+      return `
+        <div class="progress-item ${className}">
+          <div class="progress-dot"></div>
+          <div>
+            <strong>${escapeHtml(progressEventTitle(event))}</strong>
+            <span>${escapeHtml(progressEventMeta(event, job))}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function progressEventTitle(event) {
+      if (event.event_type === 'queued') return '进入审核队列';
+      if (event.event_type === 'run_started') return '创建审核运行';
+      if (event.event_type === 'node_started') return `${nodeText[event.node_name] || event.node_name} · 开始`;
+      if (event.event_type === 'node_completed') return `${nodeText[event.node_name] || event.node_name} · 完成`;
+      if (event.event_type === 'run_completed') return '审核链路完成';
+      if (event.event_type === 'history_saved') return '写入历史记录';
+      if (event.event_type === 'run_failed' || event.event_type === 'job_failed') return '审核失败';
+      return event.event_type || '事件';
+    }
+
+    function progressEventMeta(event, job) {
+      const parts = [];
+      if (event.node_index && event.node_count) parts.push(`步骤 ${event.node_index}/${event.node_count}`);
+      if (event.input_summary) parts.push(event.input_summary);
+      if (event.evidence_count !== undefined) parts.push(`证据 ${event.evidence_count}`);
+      if (event.risk_count !== undefined) parts.push(`风险 ${event.risk_count}`);
+      if (event.output_ref) parts.push(`输出 ${event.output_ref}`);
+      if (event.message) parts.push(event.message);
+      if (event.created_at) parts.push(formatTime(event.created_at));
+      return parts.join(' · ') || `${job.status}`;
+    }
+
+    function selectRisk(riskId) {
+      state.selectedRiskId = riskId;
+      const risk = currentRisk();
+      state.selectedEvidenceId = risk?.evidence_ids?.[0] || state.selectedEvidenceId;
+      state.loadedEvidenceId = null;
+      renderRisks();
+      if (state.activeDetail === 'evidence') renderDetail();
+    }
+
+    function selectEvidence(evidenceId) {
+      state.selectedEvidenceId = evidenceId;
+      state.loadedEvidenceId = null;
+      state.activeDetail = 'evidence';
+      renderRisks();
+      renderDetailTabs();
+      renderDetail();
+    }
+
+    function setDetail(tab) {
+      state.activeDetail = tab;
+      renderDetailTabs();
+      renderDetail();
+    }
+
+    function renderDetailTabs() {
+      const ids = { report: 'tabReport', evidence: 'tabEvidence', facts: 'tabFacts', agent: 'tabAgent', rag: 'tabRag', tasks: 'tabTasks', trace: 'tabTrace' };
+      Object.entries(ids).forEach(([key, id]) => $(id).classList.toggle('active', state.activeDetail === key));
+    }
+
+    function renderDetail() {
+      if (state.activeNav === 'governance') {
+        $('detailTitle').textContent = '治理说明';
+        $('detailTabs').style.display = 'none';
+        $('detailContext').textContent = '全局指标不绑定单个案件';
+        $('detail').innerHTML = `
+          <div class="detail-block">
+            <h3>${escapeHtml(governanceTitle(state.governanceView))}</h3>
+            <p class="muted">这里展示的是系统级治理信息，不属于某一笔贷款案件。案件级证据、报告、事实和政策引用请回到“案件”页查看。</p>
+          </div>
+          <div class="detail-block">
+            <h3>信息边界</h3>
+            <div class="item-list">
+              <div class="task-row"><strong>案件级</strong><p>报告、证据、事实、政策引用、任务、Trace。</p></div>
+              <div class="task-row"><strong>系统级</strong><p>评测、审计、RAG 检索测试、队列、worker、权限模拟。</p></div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+      $('detailTitle').textContent = '复核详情';
+      $('detailTabs').style.display = 'grid';
+      if (!['report', 'evidence', 'facts', 'agent', 'rag', 'tasks', 'trace'].includes(state.activeDetail)) {
+        state.activeDetail = 'report';
+        renderDetailTabs();
+      }
+      $('detailContext').textContent = state.lastRun ? `${state.lastRun.case_id} · ${shortId(state.lastRun.run_id)}` : '报告、证据、事实库与政策引用';
+      if (state.activeDetail === 'report') renderReportDetail();
+      if (state.activeDetail === 'evidence') renderEvidenceDetail();
+      if (state.activeDetail === 'facts') renderFactsDetail();
+      if (state.activeDetail === 'agent') renderAgentDetail();
+      if (state.activeDetail === 'rag') renderRagDetail();
+      if (state.activeDetail === 'tasks') renderTasksDetail();
+      if (state.activeDetail === 'trace') renderTraceDetail();
+    }
+
+    function requireRun() {
+      if (state.lastRun) return true;
+      $('detail').innerHTML = '<div class="empty">暂无审核运行结果。</div>';
+      return false;
+    }
+
+    function renderReportDetail() {
+      if (!requireRun()) return;
+      const report = artifactData('llm_report_generation') || {};
+      $('detail').innerHTML = `
+        <div class="detail-block">
+          <div class="fact-grid">
+            ${kv('报告生成', report.used ? 'LLM' : '模板/Fallback')}
+            ${kv('模型', report.model || '-')}
+            ${kv('Fallback', report.fallback_used ? report.fallback_reason || '是' : '否')}
+            ${kv('完成时间', formatTime(state.lastRun.finished_at))}
+          </div>
+          <div class="action-row">
+            <button onclick="downloadRun('report')">下载 Markdown 报告</button>
+            <button onclick="downloadRun('json')">下载 JSON 快照</button>
+          </div>
+        </div>
+        <pre>${escapeHtml(state.lastRun.report_draft || '暂无报告')}</pre>
+      `;
+    }
+
+    function downloadRun(kind) {
+      if (!state.lastRun) return;
+      const url = kind === 'json'
+        ? `/history/${encodeURIComponent(state.lastRun.run_id)}/json`
+        : `/history/${encodeURIComponent(state.lastRun.run_id)}/report`;
+      window.open(url, '_blank');
+    }
+
+    function renderEvidenceDetail() {
+      if (!requireRun()) return;
+      const risk = currentRisk();
+      const evidence = evidenceById();
+      const ids = risk?.evidence_ids?.length ? risk.evidence_ids : (state.lastRun.evidence_spans || []).map((item) => item.evidence_id).slice(0, 10);
+      if (!state.selectedEvidenceId && ids.length) state.selectedEvidenceId = ids[0];
+      $('detail').innerHTML = `
+        <div class="detail-block">
+          <h3>${risk ? escapeHtml(risk.title) : '证据片段'}</h3>
+          <div class="evidence-list">${ids.map((id) => renderEvidenceChip(id, evidence[id])).join('')}</div>
+        </div>
+        <div class="detail-block">
+          <h3>证据回查</h3>
+          <div class="lookup-row">
+            <input id="evidenceInput" value="${escapeHtml(state.selectedEvidenceId || '')}">
+            <button class="primary" onclick="fetchEvidence()">回查</button>
+          </div>
+          <div id="evidenceResult" class="item-list"><div class="empty">选择证据后展示材料位置、原文摘录和解析字段。</div></div>
+        </div>
+      `;
+      $('detail').querySelectorAll('[data-evidence-id]').forEach((node) => {
+        node.addEventListener('click', () => selectEvidence(node.dataset.evidenceId));
+      });
+      if (state.selectedEvidenceId && state.loadedEvidenceId !== state.selectedEvidenceId) window.setTimeout(fetchEvidence, 0);
+    }
+
+    async function fetchEvidence() {
+      const input = $('evidenceInput');
+      if (!input || !state.lastRun) return;
+      const evidenceId = input.value.trim();
+      if (!evidenceId) return;
+      state.selectedEvidenceId = evidenceId;
+      const output = $('evidenceResult');
+      output.textContent = '读取中...';
+      try {
+        const body = await fetchJson('/runs/' + encodeURIComponent(state.lastRun.run_id) + '/evidence/' + encodeURIComponent(evidenceId));
+        state.loadedEvidenceId = evidenceId;
+        output.innerHTML = renderEvidenceRecord(body);
+        renderRisks();
+      } catch (err) {
+        output.textContent = '回查失败：' + err.message;
+      }
+    }
+
+    async function renderFactsDetail() {
+      if (!requireRun()) return;
+      if (state.factCache?.run_id === state.lastRun.run_id) {
+        renderFactsBody(state.factCache);
+        return;
+      }
+      $('detail').innerHTML = '<div class="loading">事实库读取中...</div>';
+      try {
+        state.factCache = await fetchJson('/runs/' + encodeURIComponent(state.lastRun.run_id) + '/facts');
+        renderFactsBody(state.factCache);
+      } catch (err) {
+        $('detail').innerHTML = `<div class="empty">事实库读取失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderFactsBody(body) {
+      const facts = body.facts || {};
+      const salary = facts.salary_stats || {};
+      const app = facts.application || {};
+      const income = facts.income_proof || {};
+      const credit = facts.credit_summary || {};
+      const external = facts.external_verifications || [];
+      const tasks = facts.review_tasks || [];
+      const creditDebt = firstValue(
+        credit.total_liabilities,
+        Number.isFinite(Number(credit.active_loan_balance)) || Number.isFinite(Number(credit.credit_card_used_amount))
+          ? Number(credit.active_loan_balance || 0) + Number(credit.credit_card_used_amount || 0)
+          : null
+      );
+      const defaultSql = `SELECT row_number, txn_date, summary, counterparty, direction, amount, balance
+FROM bank_transactions
+WHERE case_id = '${String(body.case_id || '').replace(/'/g, "''")}'
+ORDER BY row_number
+LIMIT 8`;
+      $('detail').innerHTML = `
+        <div class="detail-block">
+          <div class="fact-grid">
+            ${kv('申请月收入', app.declared_monthly_income)}
+            ${kv('收入证明月收入', income.monthly_income)}
+            ${kv('工资入账笔数', salary.salary_count)}
+            ${kv('工资均值', firstValue(salary.salary_avg, salary.avg_salary_amount, salary.average_salary))}
+            ${kv('征信负债', creditDebt)}
+            ${kv('近期查询', firstValue(credit.inquiry_count_3m, credit.recent_inquiry_count))}
+            ${kv('外部核验', external.length)}
+            ${kv('复核任务', tasks.length)}
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>外部核验摘要</h3>
+          <div class="item-list">${external.length ? external.slice(0, 6).map(renderExternalCheck).join('') : '<div class="empty">暂无外部核验记录。</div>'}</div>
+        </div>
+        <div class="detail-block">
+          <h3>复核任务摘要</h3>
+          <div class="item-list">${tasks.length ? tasks.slice(0, 6).map(renderReviewTask).join('') : '<div class="empty">暂无复核任务。</div>'}</div>
+        </div>
+        <div class="detail-block">
+          <h3>只读 SQL</h3>
+          <textarea id="sqlInput">${escapeHtml(defaultSql)}</textarea>
+          <div class="lookup-row">
+            <span></span>
+            <button class="primary" onclick="runSql()">运行 SQL</button>
+          </div>
+          <div id="sqlResult" class="item-list"><div class="empty">查询后以字段卡片展示结果。</div></div>
+        </div>
+        ${renderDebugJson('查看结构化事实 JSON', {
+            run_id: body.run_id,
+            case_id: body.case_id,
+            fact_store: body.fact_store,
+            application: facts.application,
+            income_proof: facts.income_proof,
+            credit_summary: facts.credit_summary,
+            salary_stats: facts.salary_stats,
+            fast_in_fast_out: facts.fast_in_fast_out,
+            external_verifications: facts.external_verifications,
+            review_tasks: facts.review_tasks,
+            tools: (body.tools || []).map((tool) => tool.name)
+          })}
+      `;
+    }
+
+    async function runSql() {
+      if (!state.lastRun) return;
+      const sql = $('sqlInput')?.value || '';
+      const output = $('sqlResult');
+      output.textContent = '查询中...';
+      try {
+        const body = await fetchJson('/runs/' + encodeURIComponent(state.lastRun.run_id) + '/sql', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sql, params: [] })
+        });
+        output.innerHTML = `${renderRowsAsCards(body.rows || [], '查询没有返回记录。')}${renderDebugJson('查看 SQL 原始返回 JSON', body)}`;
+      } catch (err) {
+        output.textContent = '查询失败：' + err.message;
+      }
+    }
+
+    function renderAgentDetail() {
+      if (!requireRun()) return;
+      const riskAgent = artifactData('llm_risk_analysis') || {};
+      const critic = artifactData('evidence_citation_critic') || {};
+      const criticMeta = critic.metadata || {};
+      const report = artifactData('llm_report_generation') || {};
+      const judgement = state.lastRun.extracted_facts?.composite_judgement || {};
+      $('detail').innerHTML = `
+        <div class="detail-block">
+          <div class="fact-grid">
+            ${kv('风险Agent', riskAgent.used ? '已使用' : (riskAgent.fallback_used ? 'Fallback' : '未使用'))}
+            ${kv('证据Critic', criticMeta.used ? '已使用' : '未使用')}
+            ${kv('报告Agent', report.used ? '已使用' : (report.fallback_used ? 'Fallback' : '未使用'))}
+            ${kv('模型', report.model || riskAgent.model || criticMeta.model || '-')}
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>AI 角色边界</h3>
+          <p class="muted">本系统不输出自动通过、拒绝、额度或利率，只把系统核验、结构化事实、政策引用和跨材料矛盾组织成人审可复核的证据链。</p>
+        </div>
+        <div class="detail-block">
+          <h3>Copilot 综合研判</h3>
+          ${renderCompositeJudgement(judgement)}
+        </div>
+        <div class="detail-block">
+          <h3>风险卡摘要</h3>
+          <div class="item-list">${currentRisks().length ? currentRisks().map(renderAgentRiskSummary).join('') : '<div class="empty">暂无风险卡。</div>'}</div>
+        </div>
+        <div class="detail-block">
+          <h3>证据质检</h3>
+          <div class="item-list">${renderCriticReviews(critic.reviews || [])}</div>
+        </div>
+        ${renderDebugJson('查看风险 Agent 原始数据', riskAgent)}
+        ${renderDebugJson('查看证据 Critic 原始数据', critic)}
+      `;
+    }
+
+    function renderAgentRiskSummary(risk) {
+      return `
+        <div class="task-row">
+          <strong>${escapeHtml(risk.title || risk.risk_id)}</strong>
+          <div class="tag-line">
+            ${renderStatusTag(severityText[risk.severity] || risk.severity, risk.severity === 'high' ? 'danger' : (risk.severity === 'medium' ? 'warn' : 'muted'))}
+            ${renderStatusTag(categoryText[risk.category] || risk.category, 'muted')}
+            ${risk.risk_code ? renderStatusTag(risk.risk_code, 'muted') : ''}
+            ${risk.human_review_status ? renderStatusTag(`人审 ${risk.human_review_status}`, risk.human_review_status === 'confirmed' ? 'ok' : 'warn') : ''}
+          </div>
+          <p>${escapeHtml(risk.description || '-')}</p>
+          <div class="field-list">
+            <div class="field-row"><span>证据数量</span><strong>${escapeHtml((risk.evidence_ids || []).length)}</strong></div>
+            <div class="field-row"><span>政策引用</span><strong>${escapeHtml((risk.policy_refs || []).join(', ') || '-')}</strong></div>
+            <div class="field-row"><span>复核建议</span><strong>${escapeHtml(risk.suggested_action || '-')}</strong></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCriticReviews(reviews) {
+      if (!reviews.length) return '<div class="empty">暂无证据质检结果。</div>';
+      return reviews.map((review) => {
+        const ok = review.evidence_grounded && review.policy_grounded && !(review.unsupported_claims || []).length;
+        return `
+          <div class="task-row">
+            <strong>${escapeHtml(review.risk_id || '-')}</strong>
+            <div class="tag-line">
+              ${renderStatusTag(review.evidence_grounded ? '证据充分' : '证据需复核', review.evidence_grounded ? 'ok' : 'danger')}
+              ${renderStatusTag(review.policy_grounded ? '政策匹配' : '政策需复核', review.policy_grounded ? 'ok' : 'warn')}
+              ${review.needs_human_review ? renderStatusTag('需要人审', 'warn') : renderStatusTag('质检通过', ok ? 'ok' : 'muted')}
+            </div>
+            <p>${escapeHtml(review.critic_comment || '-')}</p>
+            ${(review.unsupported_claims || []).length ? `<p class="muted">待核实表述：${escapeHtml((review.unsupported_claims || []).join('；'))}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRagDetail() {
+      const status = state.ragStatus;
+      const runPolicies = state.lastRun?.policy_refs || [];
+      const searchPlan = artifactData('policy_search_plan') || state.lastRun?.extracted_facts?.policy_search_plan || null;
+      $('detail').innerHTML = `
+        <div class="detail-block">
+          <h3>本案政策引用</h3>
+          <div class="fact-grid">
+            ${kv('召回条数', runPolicies.length)}
+            ${kv('实际后端', runRagBackendSummary())}
+            ${kv('当前政策库', status?.active_backend || '-')}
+            ${kv('风险点', currentRisks().length)}
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>风险信号如何检索政策</h3>
+          <p class="muted">真实流程里不是用户提问，而是系统先从材料和结构化事实中形成风险信号，再用 risk_code、rule_id、feature_values 和业务标签生成政策检索请求。</p>
+          ${searchPlan ? renderPolicySearchPlan(searchPlan) : '<div class="empty">运行或加载历史后会显示每个风险点对应的检索计划。</div>'}
+        </div>
+        <div class="detail-block">
+          <h3>本案命中条款</h3>
+          ${runPolicies.length ? `
+            <div class="policy-list">${runPolicies.map((policy) => renderRunPolicyResult(policy)).join('')}</div>
+          ` : '<div class="empty">当前还没有审核运行结果。</div>'}
+        </div>
+      `;
+    }
+
+    function renderPolicySearchPlan(plan) {
+      const rows = plan.per_risk || [];
+      if (!rows.length) return renderDebugJson('查看检索计划 JSON', plan);
+      return `
+        <div class="policy-list">
+          ${rows.map((row) => `
+            <div class="policy-result">
+              <strong>${escapeHtml(row.risk_id || row.risk_code || '-')}</strong>
+              <p>检索意图：根据风险码、规则编号、命中特征和证据摘要召回对应审核口径。</p>
+              <p>tags：${escapeHtml((row.tags || []).join(', ') || '-')}</p>
+              <p class="muted">risk_code=${escapeHtml(row.risk_code || '-')} · rule_id=${escapeHtml(row.rule_id || '-')}</p>
+              ${row.query ? renderDebugJson('查看生成的检索 query', { query: row.query }) : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderRunPolicyResult(policy) {
+      return `
+        <div class="policy-result">
+          <strong>${escapeHtml(policy.policy_id)} · ${escapeHtml(policy.title || '-')}</strong>
+          ${renderPolicyScoreTags(policy)}
+          <p>${escapeHtml((policy.text || '').slice(0, 260))}</p>
+          ${policy.source ? `<p class="muted">来源：${escapeHtml(policy.source)} · 版本：${escapeHtml(policy.version || '-')}</p>` : ''}
+        </div>
+      `;
+    }
+
+    function renderRagEvalBlock() {
+      if (!state.ragEval) {
+        return '<button onclick="loadRagEval()">运行/读取 RAG 指标</button>';
+      }
+      return `${renderRagEvalHuman(state.ragEval)}${renderDebugJson('查看 RAG 评测 JSON', state.ragEval)}`;
+    }
+
+    function renderRagEvalHuman(report) {
+      const metrics = report.metrics || report.structured_risk_signal_eval || report;
+      const candidates = [
+        ['Recall@1', metrics.recall_at_1 ?? metrics.structured_recall_at_1 ?? metrics.RecallAt1],
+        ['Recall@3', metrics.recall_at_3 ?? metrics.structured_recall_at_3 ?? metrics.RecallAt3],
+        ['MRR', metrics.mrr ?? metrics.structured_mrr],
+        ['样本数', metrics.case_count ?? metrics.query_count ?? report.case_count ?? report.query_count],
+      ];
+      return `
+        <div class="fact-grid">
+          ${candidates.map(([label, value]) => kv(label, value ?? '-')).join('')}
+        </div>
+        <p class="muted">该指标用于验证 risk_code/rule_id/feature_values 生成的政策检索是否能稳定召回正确审核口径。</p>
+      `;
+    }
+
+    async function loadRagEval() {
+      const box = $('ragEvalBox');
+      box.innerHTML = '<div class="loading">读取评测中...</div>';
+      try {
+        state.ragEval = await fetchJson('/rag/eval');
+        box.innerHTML = renderRagEvalBlock();
+      } catch (err) {
+        box.innerHTML = `<div class="empty">RAG 评测读取失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function runRagSearch() {
+      const q = $('ragQuery')?.value || '';
+      const tags = $('ragTags')?.value || '';
+      const output = $('ragResult');
+      output.textContent = '检索中...';
+      try {
+        const body = await fetchJson('/rag/search?q=' + encodeURIComponent(q) + '&tags=' + encodeURIComponent(tags));
+        output.innerHTML = `${renderRagSearchResults(body)}${renderDebugJson('查看检索原始 JSON', body)}`;
+      } catch (err) {
+        output.textContent = '检索失败：' + err.message;
+      }
+    }
+
+    function renderRagSearchResults(body) {
+      const results = body.results || body.policies || [];
+      if (!results.length) return '<div class="empty">未召回政策条款。</div>';
+      return results.map((policy) => renderRunPolicyResult(policy)).join('');
+    }
+
+    async function renderEvalDetail() {
+      $('detailContext').textContent = '评测面板 · 风险识别、证据引用、RAG 与模型兜底';
+      if (state.evalSummary && state.evalCases && state.opsMetrics) {
+        renderEvalBody();
+        return;
+      }
+      $('detail').innerHTML = '<div class="loading">读取评测指标中...</div>';
+      try {
+        const [summary, cases, ops] = await Promise.all([
+          fetchJson('/eval/summary'),
+          fetchJson('/eval/cases'),
+          fetchJson('/ops/metrics')
+        ]);
+        state.evalSummary = summary;
+        state.evalCases = cases;
+        state.opsMetrics = ops;
+        renderEvalBody();
+      } catch (err) {
+        $('detail').innerHTML = `<div class="empty">评测指标读取失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function evalBodyHtml() {
+      const summary = state.evalSummary || {};
+      const ops = state.opsMetrics || {};
+      const queue = ops.queue || {};
+      const worker = queue.worker || {};
+      const rag = summary.rag || {};
+      const ragMetrics = rag.metrics || rag.structured_risk_signal_eval || rag;
+      const cases = (state.evalCases || []).filter((item) => item.has_run).slice(0, 12);
+      return `
+        <div class="detail-block">
+          <h3>审核质量指标</h3>
+          <div class="fact-grid">
+            ${kv('已评测案件', `${summary.evaluated_case_count || 0}/${summary.case_count || 0}`)}
+            ${kv('风险识别 Precision', formatScore(summary.risk_precision_avg))}
+            ${kv('风险识别 Recall', formatScore(summary.risk_recall_avg))}
+            ${kv('证据覆盖率', formatScore(summary.evidence_citation_coverage_avg))}
+          </div>
+          <p class="muted">${escapeHtml(summary.note || '')}</p>
+        </div>
+        <div class="detail-block">
+          <h3>RAG 检索指标</h3>
+          <div class="fact-grid">
+            ${kv('Recall@1', ragMetrics.recall_at_1 ?? ragMetrics.structured_recall_at_1 ?? '-')}
+            ${kv('Recall@3', ragMetrics.recall_at_3 ?? ragMetrics.structured_recall_at_3 ?? '-')}
+            ${kv('MRR', ragMetrics.mrr ?? ragMetrics.structured_mrr ?? '-')}
+            ${kv('样本数', ragMetrics.case_count ?? ragMetrics.query_count ?? rag.case_count ?? '-')}
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>生产运行指标</h3>
+          <div class="fact-grid">
+            ${kv('历史运行', ops.runs?.total ?? 0)}
+            ${kv('LLM 运行', ops.runs?.llm_runs ?? 0)}
+            ${kv('Fallback 运行', ops.runs?.fallback_runs ?? 0)}
+            ${kv('Worker 心跳', worker.last_heartbeat_at ? formatTime(worker.last_heartbeat_at) : '-')}
+            ${kv('并发数', worker.concurrency ?? '-')}
+            ${kv('RPM 限流', worker.provider_rpm_limit ?? '未启用')}
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>案例级对账</h3>
+          <div class="item-list">
+            ${cases.length ? cases.map(renderEvalCaseRow).join('') : '<div class="empty">还没有可对账的历史运行。先运行一批案例后再查看。</div>'}
+          </div>
+        </div>
+        ${renderDebugJson('查看评测原始数据', { summary: state.evalSummary, cases: state.evalCases, ops: state.opsMetrics })}
+      `;
+    }
+
+    function renderEvalBody() {
+      $('detail').innerHTML = evalBodyHtml();
+    }
+
+    function renderEvalCaseRow(item) {
+      return `
+        <div class="task-row">
+          <strong>${escapeHtml(item.case_id)}</strong>
+          <div class="tag-line">
+            ${renderStatusTag(`P ${formatScore(item.precision)}`, item.precision >= 0.8 ? 'ok' : 'warn')}
+            ${renderStatusTag(`R ${formatScore(item.recall)}`, item.recall >= 0.8 ? 'ok' : 'warn')}
+            ${item.false_negative?.length ? renderStatusTag(`漏报 ${item.false_negative.length}`, 'danger') : ''}
+            ${item.false_positive?.length ? renderStatusTag(`误报 ${item.false_positive.length}`, 'warn') : ''}
+          </div>
+          <p class="muted">预期：${escapeHtml((item.expected || []).map((x) => categoryText[x] || x).join('、') || '-')}</p>
+          <p class="muted">识别：${escapeHtml((item.predicted || []).map((x) => categoryText[x] || x).join('、') || '-')}</p>
+        </div>
+      `;
+    }
+
+    async function renderAuditDetail() {
+      const query = state.lastRun?.run_id
+        ? '?run_id=' + encodeURIComponent(state.lastRun.run_id) + '&limit=80'
+        : (state.selectedCase ? '?case_id=' + encodeURIComponent(state.selectedCase) + '&limit=80' : '?limit=80');
+      $('detailContext').textContent = '审计日志 · 人审、补件、批次与导入操作';
+      $('detail').innerHTML = '<div class="loading">读取审计日志中...</div>';
+      try {
+        state.auditEvents = await fetchJson('/audit' + query);
+        if (!state.auditEvents.length && query !== '?limit=80') {
+          state.auditEvents = await fetchJson('/audit?limit=80');
+        }
+        renderAuditBody();
+      } catch (err) {
+        $('detail').innerHTML = `<div class="empty">审计日志读取失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function auditBodyHtml() {
+      const events = state.auditEvents || [];
+      return `
+        <div class="detail-block">
+          <h3>最近操作</h3>
+          <div class="item-list">
+            ${events.length ? events.map(renderAuditEvent).join('') : '<div class="empty">暂无审计记录。</div>'}
+          </div>
+        </div>
+        ${renderDebugJson('查看审计 JSON', events)}
+      `;
+    }
+
+    function renderAuditBody() {
+      $('detail').innerHTML = auditBodyHtml();
+    }
+
+    function renderAuditEvent(event) {
+      return `
+        <div class="task-row">
+          <strong>${escapeHtml(auditEventText(event.event_type))}</strong>
+          <div class="tag-line">
+            ${renderStatusTag(event.operator || '-', 'muted')}
+            ${event.role ? renderStatusTag(event.role, 'muted') : ''}
+            ${event.case_id ? renderStatusTag(event.case_id, 'muted') : ''}
+          </div>
+          <p>${escapeHtml(event.summary || '-')}</p>
+          <p class="muted">${escapeHtml(formatTime(event.created_at))}</p>
+        </div>
+      `;
+    }
+
+    function auditEventText(type) {
+      return {
+        case_imported: '案件导入',
+        review_job_started: '单案审核',
+        batch_started: '批量审核',
+        batch_cancel_requested: '批次取消',
+        batch_failed_jobs_retried: '失败重试',
+        human_review_feedback: '人工复核',
+        supplement_imported: '补件回收',
+        supplement_rerun_started: '补件重审'
+      }[type] || type || '操作';
+    }
+
+    function renderTasksDetail() {
+      if (!requireRun()) return;
+      const facts = state.lastRun.extracted_facts || {};
+      const externalSummary = facts.external_verification_summary || {};
+      const checks = facts.external_verifications || externalSummary.checks || [];
+      const tasks = facts.review_tasks || [];
+      const questions = facts.phone_verification_questions || [];
+      const judgement = facts.composite_judgement || {};
+      $('detail').innerHTML = `
+        <div class="detail-block">
+          <h3>Copilot 综合研判</h3>
+          ${renderCompositeJudgement(judgement)}
+          ${renderDebugJson('查看综合研判 JSON', judgement)}
+        </div>
+        <div class="detail-block">
+          <h3>外部系统核验结果</h3>
+          <div class="fact-grid">
+            ${kv('核验项', externalSummary.check_count || checks.length || 0)}
+            ${kv('异常/警示', externalSummary.failed_or_warn_count || 0)}
+          </div>
+          <div class="item-list">${checks.length ? checks.map(renderExternalCheck).join('') : '<div class="empty">暂无外部核验记录。</div>'}</div>
+        </div>
+        <div class="detail-block">
+          <h3>人审与补件任务</h3>
+          <div class="item-list">${tasks.length ? tasks.map(renderReviewTask).join('') : '<div class="empty">暂无待处理任务。</div>'}</div>
+        </div>
+        <div class="detail-block">
+          <h3>补件回收与重审</h3>
+          <p class="muted">这里模拟客户经理/进件系统回传补件材料。可以粘贴标准 JSON，也可以输入纯文本说明；系统会生成一个补件版案件并重新进入审核队列。</p>
+          <textarea id="supplementInput">{
+  "documents": [
+    {
+      "document_type": "income_proof",
+      "fields": {
+        "person_name": "${escapeHtml(state.lastRun.case_id)}",
+        "monthly_income": 18000,
+        "employer_name": "补件回传单位"
+      }
+    }
+  ],
+  "note": "客户补充收入证明，需重新核对流水与征信。"
+}</textarea>
+          <div class="action-row">
+            <button class="primary" onclick="startSupplementRerun()">导入补件并重新审核</button>
+          </div>
+          <div id="supplementResult"></div>
+        </div>
+        <div class="detail-block">
+          <h3>电话核验问题</h3>
+          <div class="item-list">${questions.length ? questions.map(renderPhoneQuestion).join('') : '<div class="empty">暂无电话核验问题。</div>'}</div>
+        </div>
+      `;
+    }
+
+    function renderExternalCheck(check) {
+      const status = check.normalized_status || check.status || 'unknown';
+      const cls = status === 'pass' ? 'ok' : (status === 'fail' ? 'danger' : 'warn');
+      return `
+        <div class="check-row">
+          <strong>${escapeHtml(check.system || '-')} · ${escapeHtml(check.check_type || check.check_id || '-')}</strong>
+          <div class="tag-line">${renderStatusTag(externalStatusText[status] || status, cls)}</div>
+          <p>${escapeHtml(check.summary || check.conclusion || '-')}</p>
+        </div>
+      `;
+    }
+
+    function renderReviewTask(task) {
+      const status = task.status || 'pending';
+      const cls = status === 'verified' || status === 'closed' ? 'ok' : (status === 'supplement_requested' ? 'danger' : 'warn');
+      return `
+        <div class="task-row">
+          <strong>${escapeHtml(task.title || task.task_id)}</strong>
+          <div class="tag-line">
+            ${renderStatusTag(taskStatusText[status] || status, cls)}
+            ${renderStatusTag(taskTypeText[task.task_type] || '复核事项', 'muted')}
+            ${(task.evidence_ids || []).length ? renderStatusTag(`关联证据 ${(task.evidence_ids || []).length} 条`, 'muted') : ''}
+          </div>
+          <p>${escapeHtml(task.description || '-')}</p>
+          ${task.review_note ? `<p class="muted">人审备注：${escapeHtml(task.review_note)}</p>` : ''}
+          <div class="action-row">
+            <button onclick="updateTask(event, '${escapeHtml(task.task_id)}', 'in_progress')">开始处理</button>
+            <button onclick="updateTask(event, '${escapeHtml(task.task_id)}', 'supplement_requested')">发起补件</button>
+            <button onclick="updateTask(event, '${escapeHtml(task.task_id)}', 'verified')">已核实</button>
+            <button onclick="updateTask(event, '${escapeHtml(task.task_id)}', 'closed')">关闭</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPhoneQuestion(item) {
+      return `
+        <div class="task-row">
+          <strong>${escapeHtml(item.target || item.question_id || '-')}</strong>
+          <p>${escapeHtml(item.question || '-')}</p>
+          <div class="tag-line">
+            ${renderStatusTag('电话核验', 'muted')}
+            ${(item.evidence_ids || []).length ? renderStatusTag(`关联证据 ${(item.evidence_ids || []).length} 条`, 'muted') : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    async function reviewRisk(event, riskId, action) {
+      event?.stopPropagation();
+      if (!state.lastRun) return;
+      const note = window.prompt('请输入人审备注，可留空。', '');
+      try {
+        const body = await fetchJson(`/runs/${encodeURIComponent(state.lastRun.run_id)}/risks/${encodeURIComponent(riskId)}/review`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, note: note || '', operator: 'demo_reviewer' })
+        });
+        state.lastRun = body.state;
+        renderReview();
+        renderDetail();
+      } catch (err) {
+        window.alert('保存风险反馈失败：' + err.message);
+      }
+    }
+
+    async function updateTask(event, taskId, action) {
+      event?.stopPropagation();
+      if (!state.lastRun) return;
+      const note = window.prompt('请输入处理备注，可留空。', '');
+      try {
+        const body = await fetchJson(`/runs/${encodeURIComponent(state.lastRun.run_id)}/review-tasks/${encodeURIComponent(taskId)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, note: note || '', operator: 'demo_reviewer' })
+        });
+        state.lastRun = body.state;
+        renderReview();
+        renderDetail();
+      } catch (err) {
+        window.alert('保存任务反馈失败：' + err.message);
+      }
+    }
+
+    async function startSupplementRerun() {
+      if (!state.lastRun) return;
+      const box = $('supplementResult');
+      let payload;
+      const raw = $('supplementInput')?.value || '';
+      try {
+        payload = JSON.parse(raw);
+      } catch {
+        payload = { note: raw };
+      }
+      box.innerHTML = '<div class="loading">补件导入并提交重审中...</div>';
+      try {
+        const body = await fetchJson('/cases/' + encodeURIComponent(state.lastRun.case_id) + '/supplements/jobs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, operator: 'demo_reviewer', auto_run: true })
+        });
+        const newCaseId = body.import_result.case_id;
+        state.selectedCase = newCaseId;
+        state.activeNav = 'cases';
+        state.activeJobsByCase[newCaseId] = body.job;
+        box.innerHTML = `<div class="operator-note">已生成补件版案件 ${escapeHtml(newCaseId)}，并进入重审队列。</div>`;
+        await loadCases();
+        pollJob(body.job.job_id);
+      } catch (err) {
+        box.innerHTML = `<div class="empty">补件重审失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderTraceDetail() {
+      if (!requireRun()) return;
+      const events = state.lastRun.trace_events || [];
+      $('detail').innerHTML = `
+        <div class="detail-block">
+          <div class="fact-grid">
+            ${kv('Trace事件', events.length)}
+            ${kv('Guardrail失败', (state.lastRun.guardrail_results || []).filter((item) => !item.passed).length)}
+          </div>
+        </div>
+        <div class="progress-list">
+          ${events.map((event) => `
+            <div class="progress-item done">
+              <div class="progress-dot"></div>
+              <div>
+                <strong>${escapeHtml(nodeText[event.node_name] || event.node_name)}</strong>
+                <span>${escapeHtml(formatTime(event.started_at))} · ${escapeHtml(event.output_summary || event.input_summary || '')}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="detail-block">
+          <h3>护栏校验</h3>
+          <div class="item-list">${renderGuardrailList(state.lastRun.guardrail_results || [])}</div>
+        </div>
+        ${renderDebugJson('查看 Trace 与 Guardrail JSON', {
+          trace_events: state.lastRun.trace_events || [],
+          guardrail_results: state.lastRun.guardrail_results || []
+        })}
+      `;
+    }
+
+    function renderGuardrailList(items) {
+      if (!items.length) return '<div class="empty">暂无护栏校验结果。</div>';
+      return items.map((item) => `
+        <div class="task-row">
+          <strong>${escapeHtml(item.guardrail_id || item.target_id || '-')}</strong>
+          <div class="tag-line">
+            ${renderStatusTag(item.passed ? '通过' : '未通过', item.passed ? 'ok' : 'danger')}
+            ${item.severity ? renderStatusTag(item.severity, 'muted') : ''}
+            ${item.target_id ? renderStatusTag(item.target_id, 'muted') : ''}
+          </div>
+          <p>${escapeHtml(item.message || '-')}</p>
+        </div>
+      `).join('');
+    }
+
+    window.setInterval(() => {
+      if (activeJob()) {
+        renderRunSummary();
+        renderRisks();
+        renderNav();
+      }
+      if (state.activeNav === 'batches' && state.selectedBatch && !['completed', 'completed_with_errors', 'failed', 'cancelled'].includes(state.selectedBatch.status)) {
+        loadBatchDetail(state.selectedBatch.batch_id);
+        loadBatches();
+      }
+    }, 1000);
+
+    loadSystemStatus();
+    loadCases();
+    renderDetail();
+  </script>
+</body>
+</html>

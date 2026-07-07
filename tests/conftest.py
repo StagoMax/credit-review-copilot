@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def disable_external_llm(monkeypatch: pytest.MonkeyPatch):
+    for name in [
+        "CREDIT_REVIEW_LLM_API_KEY",
+        "CREDIT_REVIEW_LLM_BASE_URL",
+        "CREDIT_REVIEW_LLM_MODEL",
+        "CREDIT_REVIEW_LLM_API_MODE",
+        "CREDIT_REVIEW_LLM_REASONING_EFFORT",
+        "CREDIT_REVIEW_LLM_TIMEOUT_SECONDS",
+        "CREDIT_REVIEW_LLM_MAX_TOKENS",
+        "CREDIT_REVIEW_LLM_TEMPERATURE",
+        "CREDIT_REVIEW_LLM_PROFILE",
+        "CREDIT_REVIEW_LLM_CHEAP_MODEL",
+        "CREDIT_REVIEW_LLM_STRONG_MODEL",
+        "CREDIT_REVIEW_LLM_RISK_MODEL",
+        "CREDIT_REVIEW_LLM_RISK_TIMEOUT_SECONDS",
+        "CREDIT_REVIEW_LLM_RISK_MAX_TOKENS",
+        "CREDIT_REVIEW_LLM_RISK_TEMPERATURE",
+        "CREDIT_REVIEW_LLM_CRITIC_MODEL",
+        "CREDIT_REVIEW_LLM_CRITIC_TIMEOUT_SECONDS",
+        "CREDIT_REVIEW_LLM_CRITIC_MAX_TOKENS",
+        "CREDIT_REVIEW_LLM_CRITIC_TEMPERATURE",
+        "CREDIT_REVIEW_LLM_REPORT_MODEL",
+        "CREDIT_REVIEW_LLM_REPORT_TIMEOUT_SECONDS",
+        "CREDIT_REVIEW_LLM_REPORT_MAX_TOKENS",
+        "CREDIT_REVIEW_LLM_REPORT_TEMPERATURE",
+        "OPENAI_API_KEY",
+        "OPENAI_BASE_URL",
+        "OPENAI_MODEL",
+    ]:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("CREDIT_REVIEW_LLM_ENABLED", "0")
+    monkeypatch.setenv("CREDIT_REVIEW_DISABLE_DOTENV", "1")

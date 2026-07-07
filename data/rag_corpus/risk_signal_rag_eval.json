@@ -1,0 +1,1189 @@
+{
+  "generated_at": "2026-07-04T02:29:31.587672+00:00",
+  "eval_name": "risk_signal_policy_retrieval",
+  "case_count": 6,
+  "limit": 8,
+  "backend": {
+    "enabled": true,
+    "connected": true,
+    "uri": "http://localhost:19530",
+    "collection": "credit_policy_chunks",
+    "collection_exists": true,
+    "row_count": 194,
+    "embedding": {
+      "provider": "sentence_transformers",
+      "model": "BAAI/bge-small-zh-v1.5",
+      "dimension": 512,
+      "fallback_reason": null
+    },
+    "reranker": {
+      "provider": "cross_encoder",
+      "model": "BAAI/bge-reranker-base",
+      "fallback_reason": null,
+      "candidate_models": [
+        "BAAI/bge-reranker-base",
+        "cross-encoder/ms-marco-MiniLM-L2-v2"
+      ],
+      "local_only": true,
+      "device": "cpu",
+      "max_length": 512,
+      "fusion": {
+        "neural_weight": 0.65,
+        "hybrid_weight": 0.35
+      }
+    },
+    "message": "Milvus is connected.",
+    "active_backend": "milvus",
+    "jsonl_fallback_chunks": 194
+  },
+  "strategies": {
+    "structured_signal_taxonomy": {
+      "cases": 6,
+      "limit": 8,
+      "hit_rate": 1.0,
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_8": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_5": 0.607079256846608,
+      "wrong_source_top1_rate": 0.0
+    },
+    "text_only_baseline": {
+      "cases": 6,
+      "limit": 8,
+      "hit_rate": 1.0,
+      "recall_at_1": 0.6666666666666666,
+      "recall_at_3": 0.8333333333333334,
+      "recall_at_5": 0.8333333333333334,
+      "recall_at_8": 1.0,
+      "mrr": 0.7777777777777778,
+      "ndcg_at_5": 0.6572134907431334,
+      "wrong_source_top1_rate": 0.3333333333333333
+    }
+  },
+  "lift": {
+    "hit_rate": 0.0,
+    "recall_at_1": 0.333333,
+    "recall_at_3": 0.166667,
+    "mrr": 0.222222,
+    "ndcg_at_5": -0.050134
+  },
+  "reports": [
+    {
+      "case_id": "signal_income_proof_gt_salary_flow",
+      "risk_code": "INCOME_PROOF_GT_SALARY_FLOW",
+      "rule_id": "RULE_INCOME_003",
+      "category": "income_consistency",
+      "expected_source_ids": [
+        "sop_income_review",
+        "sop_tax_social_security",
+        "reg_personal_loan_2024"
+      ],
+      "search_plan": {
+        "strategy": "structured_risk_signal_taxonomy",
+        "tags": [
+          "income",
+          "statement",
+          "repayment_capacity",
+          "evidence",
+          "tax",
+          "social_security",
+          "housing_fund"
+        ],
+        "query": "风险码：INCOME_PROOF_GT_SALARY_FLOW\n规则编号：RULE_INCOME_003\n风险类别：income_consistency\n命中特征：{\"declared_monthly_income\": 28000, \"income_proof_monthly_income\": 28000, \"proof_to_salary_ratio\": 3.1, \"salary_avg\": 9033.33}\n证据摘要：申请表 declared_monthly_income=28000；收入证明 monthly_income=28000；工资流水 6 笔均值约 9033。\n检索目标：查询收入证明明显高于工资流水时的收入真实性、还款能力和补件核验依据\n候选术语：收入证明高于工资流水；收入真实性；还款能力；个税；社保；公积金；奖金补贴",
+        "feature_values": {
+          "declared_monthly_income": 28000,
+          "income_proof_monthly_income": 28000,
+          "salary_avg": 9033.33,
+          "proof_to_salary_ratio": 3.1
+        }
+      },
+      "structured_signal_taxonomy": {
+        "strategy": "structured_signal_taxonomy",
+        "query": "风险码：INCOME_PROOF_GT_SALARY_FLOW\n规则编号：RULE_INCOME_003\n风险类别：income_consistency\n命中特征：{\"declared_monthly_income\": 28000, \"income_proof_monthly_income\": 28000, \"proof_to_salary_ratio\": 3.1, \"salary_avg\": 9033.33}\n证据摘要：申请表 declared_monthly_income=28000；收入证明 monthly_income=28000；工资流水 6 笔均值约 9033。\n检索目标：查询收入证明明显高于工资流水时的收入真实性、还款能力和补件核验依据\n候选术语：收入证明高于工资流水；收入真实性；还款能力；个税；社保；公积金；奖金补贴",
+        "tags": [
+          "income",
+          "statement",
+          "repayment_capacity",
+          "evidence",
+          "tax",
+          "social_security",
+          "housing_fund"
+        ],
+        "hit": true,
+        "first_relevant_rank": 1,
+        "top_source_id": "sop_income_review",
+        "retrieved_sources": [
+          "sop_income_review",
+          "sop_tax_social_security",
+          "sop_income_review",
+          "sop_tax_social_security",
+          "sop_income_review",
+          "sop_income_review",
+          "sop_tax_social_security",
+          "sop_income_review"
+        ],
+        "top_policy_ids": [
+          "sop_income_review_05_01_833fe769f3",
+          "sop_tax_social_security_05_01_db0047ecfd",
+          "sop_income_review_01_01_c1ed66af2e",
+          "sop_tax_social_security_01_01_a10f54132b",
+          "sop_income_review_02_01_99a48ab64d"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "sop_income_review_05_01_833fe769f3",
+            "backend": "milvus",
+            "vector_score": 0.6929476261138916,
+            "hybrid_score": 1.4929476261138916,
+            "rerank_score": 0.9238666892051697,
+            "final_rank_score": 0.8966217815936498
+          },
+          {
+            "policy_id": "sop_tax_social_security_05_01_db0047ecfd",
+            "backend": "milvus",
+            "vector_score": 0.6862143278121948,
+            "hybrid_score": 1.4462143278121948,
+            "rerank_score": 0.9093034267425537,
+            "final_rank_score": 0.8136730941039565
+          },
+          {
+            "policy_id": "sop_income_review_01_01_c1ed66af2e",
+            "backend": "milvus",
+            "vector_score": 0.7355682253837585,
+            "hybrid_score": 1.8555682253837584,
+            "rerank_score": 0.8820624351501465,
+            "final_rank_score": 0.8001375940053994
+          },
+          {
+            "policy_id": "sop_tax_social_security_01_01_a10f54132b",
+            "backend": "milvus",
+            "vector_score": 0.6623230576515198,
+            "hybrid_score": 1.3023230576515197,
+            "rerank_score": 0.9147266745567322,
+            "final_rank_score": 0.7985797066449117
+          },
+          {
+            "policy_id": "sop_income_review_02_01_99a48ab64d",
+            "backend": "milvus",
+            "vector_score": 0.722578763961792,
+            "hybrid_score": 1.202578763961792,
+            "rerank_score": 0.9062805771827698,
+            "final_rank_score": 0.7297639229018356
+          }
+        ],
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.7653606369886218
+      },
+      "text_only_baseline": {
+        "strategy": "text_only_baseline",
+        "query": "收入证明明显高于稳定工资流水\n申请表和收入证明月收入均为 28000 元，但近 6 个月工资流水均值约 9033 元，收入证明缺少个税、社保、公积金或奖金发放证据支持。\n申请表 declared_monthly_income=28000；收入证明 monthly_income=28000；工资流水 6 笔均值约 9033。",
+        "tags": [],
+        "hit": true,
+        "first_relevant_rank": 1,
+        "top_source_id": "sop_income_review",
+        "retrieved_sources": [
+          "sop_income_review",
+          "sop_income_review",
+          "sop_income_review",
+          "sop_income_review",
+          "sop_income_review",
+          "sop_tax_social_security",
+          "sop_income_review",
+          "sop_material_checklist"
+        ],
+        "top_policy_ids": [
+          "sop_income_review_01_01_c1ed66af2e",
+          "sop_income_review_06_01_7a2235083b",
+          "sop_income_review_02_01_99a48ab64d",
+          "sop_income_review_03_01_48539815d8",
+          "sop_income_review_04_01_34100a7cbb"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "sop_income_review_01_01_c1ed66af2e",
+            "backend": "milvus",
+            "vector_score": 0.7091758251190186,
+            "hybrid_score": 0.8691758251190186,
+            "rerank_score": 0.9990482926368713,
+            "final_rank_score": 0.999718827648418
+          },
+          {
+            "policy_id": "sop_income_review_06_01_7a2235083b",
+            "backend": "milvus",
+            "vector_score": 0.7301543951034546,
+            "hybrid_score": 0.8101543951034545,
+            "rerank_score": 0.9880752563476562,
+            "final_rank_score": 0.9319945635230182
+          },
+          {
+            "policy_id": "sop_income_review_02_01_99a48ab64d",
+            "backend": "milvus",
+            "vector_score": 0.7146451473236084,
+            "hybrid_score": 0.7946451473236084,
+            "rerank_score": 0.9743345975875854,
+            "final_rank_score": 0.9070572372281785
+          },
+          {
+            "policy_id": "sop_income_review_03_01_48539815d8",
+            "backend": "milvus",
+            "vector_score": 0.6943750381469727,
+            "hybrid_score": 0.7343750381469727,
+            "rerank_score": 0.9915894865989685,
+            "final_rank_score": 0.8566194159221462
+          },
+          {
+            "policy_id": "sop_income_review_04_01_34100a7cbb",
+            "backend": "milvus",
+            "vector_score": 0.674262523651123,
+            "hybrid_score": 0.7142625236511231,
+            "rerank_score": 0.9638829827308655,
+            "final_rank_score": 0.8177771148818224
+          }
+        ],
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.7653606369886218
+      },
+      "state_shape": {
+        "risk_count": 1,
+        "evidence_count": 1
+      }
+    },
+    {
+      "case_id": "signal_cashflow_fast_in_out",
+      "risk_code": "CASHFLOW_FAST_IN_OUT",
+      "rule_id": "RULE_STATEMENT_001",
+      "category": "cashflow_anomaly",
+      "expected_source_ids": [
+        "sop_statement_review",
+        "sop_fraud_review",
+        "sop_phone_verification"
+      ],
+      "search_plan": {
+        "strategy": "structured_risk_signal_taxonomy",
+        "tags": [
+          "statement",
+          "cashflow",
+          "fraud",
+          "fast_in_fast_out",
+          "counterparty",
+          "evidence"
+        ],
+        "query": "风险码：CASHFLOW_FAST_IN_OUT\n规则编号：RULE_STATEMENT_001\n风险类别：cashflow_anomaly\n命中特征：{\"amount_in\": 50000, \"amount_out\": 49800, \"counterparty\": \"李某\", \"days_between\": 1, \"short_turnaround_count\": 1}\n证据摘要：2025-12-15 转入 李某 in 50000；2025-12-16 转出 李某 out 49800。\n检索目标：查询银行流水快进快出、疑似刷流水和交易真实性核验依据\n候选术语：快进快出；刷流水；大额转入后转出；交易真实性；交易对手",
+        "feature_values": {
+          "short_turnaround_count": 1,
+          "counterparty": "李某",
+          "amount_in": 50000,
+          "amount_out": 49800,
+          "days_between": 1
+        }
+      },
+      "structured_signal_taxonomy": {
+        "strategy": "structured_signal_taxonomy",
+        "query": "风险码：CASHFLOW_FAST_IN_OUT\n规则编号：RULE_STATEMENT_001\n风险类别：cashflow_anomaly\n命中特征：{\"amount_in\": 50000, \"amount_out\": 49800, \"counterparty\": \"李某\", \"days_between\": 1, \"short_turnaround_count\": 1}\n证据摘要：2025-12-15 转入 李某 in 50000；2025-12-16 转出 李某 out 49800。\n检索目标：查询银行流水快进快出、疑似刷流水和交易真实性核验依据\n候选术语：快进快出；刷流水；大额转入后转出；交易真实性；交易对手",
+        "tags": [
+          "statement",
+          "cashflow",
+          "fraud",
+          "fast_in_fast_out",
+          "counterparty",
+          "evidence"
+        ],
+        "hit": true,
+        "first_relevant_rank": 1,
+        "top_source_id": "sop_fraud_review",
+        "retrieved_sources": [
+          "sop_fraud_review",
+          "sop_statement_review",
+          "sop_fraud_review",
+          "sop_phone_verification",
+          "sop_business_cashflow",
+          "sop_product_eligibility",
+          "sop_statement_review",
+          "sop_income_review"
+        ],
+        "top_policy_ids": [
+          "sop_fraud_review_10_01_e003e8e62e",
+          "sop_statement_review_01_01_c77ae767bf",
+          "sop_fraud_review_01_01_2e01f0120f",
+          "sop_phone_verification_03_01_a3302ad1ea",
+          "sop_business_cashflow_07_01_fa4d3ba536"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "sop_fraud_review_10_01_e003e8e62e",
+            "backend": "milvus",
+            "vector_score": 0.6275598406791687,
+            "hybrid_score": 1.1075598406791687,
+            "rerank_score": 0.9271683096885681,
+            "final_rank_score": 0.8893623725794072
+          },
+          {
+            "policy_id": "sop_statement_review_01_01_c77ae767bf",
+            "backend": "milvus",
+            "vector_score": 0.6829268932342529,
+            "hybrid_score": 1.3629268932342529,
+            "rerank_score": 0.8344205021858215,
+            "final_rank_score": 0.8750635069315044
+          },
+          {
+            "policy_id": "sop_fraud_review_01_01_2e01f0120f",
+            "backend": "milvus",
+            "vector_score": 0.5970295667648315,
+            "hybrid_score": 1.0770295667648315,
+            "rerank_score": 0.9239313006401062,
+            "final_rank_score": 0.8717747165643895
+          },
+          {
+            "policy_id": "sop_phone_verification_03_01_a3302ad1ea",
+            "backend": "milvus",
+            "vector_score": 0.6097927093505859,
+            "hybrid_score": 1.169792709350586,
+            "rerank_score": 0.8876721262931824,
+            "final_rank_score": 0.8631211549615334
+          },
+          {
+            "policy_id": "sop_business_cashflow_07_01_fa4d3ba536",
+            "backend": "milvus",
+            "vector_score": 0.673525869846344,
+            "hybrid_score": 1.2335258698463438,
+            "rerank_score": 0.7434409260749817,
+            "final_rank_score": 0.6964460022789344
+          }
+        ],
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "mrr": 1.0,
+        "ndcg_at_5": 1.0
+      },
+      "text_only_baseline": {
+        "strategy": "text_only_baseline",
+        "query": "贷前同一交易对手快进快出\n申请前 30 天内出现李某转入 50000 元后次日向同一对手转出 49800 元，金额接近、间隔短、余额未沉淀。\n2025-12-15 转入 李某 in 50000；2025-12-16 转出 李某 out 49800。",
+        "tags": [],
+        "hit": true,
+        "first_relevant_rank": 1,
+        "top_source_id": "sop_statement_review",
+        "retrieved_sources": [
+          "sop_statement_review",
+          "sop_fraud_review",
+          "sop_statement_review",
+          "sop_business_cashflow",
+          "sop_phone_verification",
+          "sop_fraud_review",
+          "sop_fraud_review",
+          "sop_income_review"
+        ],
+        "top_policy_ids": [
+          "sop_statement_review_01_01_c77ae767bf",
+          "sop_fraud_review_03_01_a621378e6b",
+          "sop_statement_review_02_01_b01007b41b",
+          "sop_business_cashflow_07_01_fa4d3ba536",
+          "sop_phone_verification_03_01_a3302ad1ea"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "sop_statement_review_01_01_c77ae767bf",
+            "backend": "milvus",
+            "vector_score": 0.683057963848114,
+            "hybrid_score": 0.923057963848114,
+            "rerank_score": 0.9771086573600769,
+            "final_rank_score": 0.9890318460753247
+          },
+          {
+            "policy_id": "sop_fraud_review_03_01_a621378e6b",
+            "backend": "milvus",
+            "vector_score": 0.6451499462127686,
+            "hybrid_score": 0.7251499462127685,
+            "rerank_score": 0.9757698774337769,
+            "final_rank_score": 0.8096028370934594
+          },
+          {
+            "policy_id": "sop_statement_review_02_01_b01007b41b",
+            "backend": "milvus",
+            "vector_score": 0.5483749508857727,
+            "hybrid_score": 0.7083749508857727,
+            "rerank_score": 0.9938281178474426,
+            "final_rank_score": 0.8063150024959782
+          },
+          {
+            "policy_id": "sop_business_cashflow_07_01_fa4d3ba536",
+            "backend": "milvus",
+            "vector_score": 0.5851198434829712,
+            "hybrid_score": 0.7051198434829712,
+            "rerank_score": 0.9884308576583862,
+            "final_rank_score": 0.7998376118537064
+          },
+          {
+            "policy_id": "sop_phone_verification_03_01_a3302ad1ea",
+            "backend": "milvus",
+            "vector_score": 0.5568007230758667,
+            "hybrid_score": 0.6368007230758667,
+            "rerank_score": 0.8527315258979797,
+            "final_rank_score": 0.6491804569991825
+          }
+        ],
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.9674679834891693
+      },
+      "state_shape": {
+        "risk_count": 1,
+        "evidence_count": 1
+      }
+    },
+    {
+      "case_id": "signal_credit_pressure_recent_financing",
+      "risk_code": "CREDIT_PRESSURE_RECENT_FINANCING",
+      "rule_id": "RULE_CREDIT_002",
+      "category": "credit_pressure",
+      "expected_source_ids": [
+        "sop_credit_review",
+        "pbc_credit_report_guide",
+        "sop_fraud_review"
+      ],
+      "search_plan": {
+        "strategy": "structured_risk_signal_taxonomy",
+        "tags": [
+          "credit_report",
+          "debt",
+          "inquiry",
+          "multi_borrowing",
+          "repayment_capacity",
+          "manual_review"
+        ],
+        "query": "风险码：CREDIT_PRESSURE_RECENT_FINANCING\n规则编号：RULE_CREDIT_002\n风险类别：credit_pressure\n命中特征：{\"active_loan_balance\": 168000, \"credit_card_utilization\": 0.73, \"declared_existing_debt\": 50000, \"inquiry_count_3m\": 9, \"new_loan_count_3m\": 2}\n证据摘要：credit_card_used_amount=132000；credit_card_total_limit=180000；inquiry_count_3m=9；new_loan_count_3m=2。\n检索目标：查询征信查询密集、负债压力、多头借贷和偿债能力复核依据\n候选术语：征信查询；负债压力；多头借贷；信用卡使用率；新增贷款",
+        "feature_values": {
+          "inquiry_count_3m": 9,
+          "new_loan_count_3m": 2,
+          "credit_card_utilization": 0.73,
+          "declared_existing_debt": 50000,
+          "active_loan_balance": 168000
+        }
+      },
+      "structured_signal_taxonomy": {
+        "strategy": "structured_signal_taxonomy",
+        "query": "风险码：CREDIT_PRESSURE_RECENT_FINANCING\n规则编号：RULE_CREDIT_002\n风险类别：credit_pressure\n命中特征：{\"active_loan_balance\": 168000, \"credit_card_utilization\": 0.73, \"declared_existing_debt\": 50000, \"inquiry_count_3m\": 9, \"new_loan_count_3m\": 2}\n证据摘要：credit_card_used_amount=132000；credit_card_total_limit=180000；inquiry_count_3m=9；new_loan_count_3m=2。\n检索目标：查询征信查询密集、负债压力、多头借贷和偿债能力复核依据\n候选术语：征信查询；负债压力；多头借贷；信用卡使用率；新增贷款",
+        "tags": [
+          "credit_report",
+          "debt",
+          "inquiry",
+          "multi_borrowing",
+          "repayment_capacity",
+          "manual_review"
+        ],
+        "hit": true,
+        "first_relevant_rank": 1,
+        "top_source_id": "sop_credit_review",
+        "retrieved_sources": [
+          "sop_credit_review",
+          "sop_credit_review",
+          "sop_post_loan_warning",
+          "sop_credit_review",
+          "sop_credit_review",
+          "sop_credit_review",
+          "sop_credit_review",
+          "sop_credit_review"
+        ],
+        "top_policy_ids": [
+          "sop_credit_review_04_01_b9ad9558a9",
+          "sop_credit_review_10_01_d4b5eef571",
+          "sop_post_loan_warning_03_01_6d15d1dfed",
+          "sop_credit_review_01_01_368bc3b86d",
+          "sop_credit_review_05_01_72a222b08d"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "sop_credit_review_04_01_b9ad9558a9",
+            "backend": "milvus",
+            "vector_score": 0.7142713069915771,
+            "hybrid_score": 1.354271306991577,
+            "rerank_score": 0.9673656821250916,
+            "final_rank_score": 0.9675857099514563
+          },
+          {
+            "policy_id": "sop_credit_review_10_01_d4b5eef571",
+            "backend": "milvus",
+            "vector_score": 0.6971372961997986,
+            "hybrid_score": 1.2571372961997986,
+            "rerank_score": 0.9682305455207825,
+            "final_rank_score": 0.9232352688690713
+          },
+          {
+            "policy_id": "sop_post_loan_warning_03_01_6d15d1dfed",
+            "backend": "milvus",
+            "vector_score": 0.7148576378822327,
+            "hybrid_score": 1.1948576378822326,
+            "rerank_score": 0.96944260597229,
+            "final_rank_score": 0.900775702730729
+          },
+          {
+            "policy_id": "sop_credit_review_01_01_368bc3b86d",
+            "backend": "milvus",
+            "vector_score": 0.7368109822273254,
+            "hybrid_score": 1.1768109822273254,
+            "rerank_score": 0.9695928692817688,
+            "final_rank_score": 0.8924410550663586
+          },
+          {
+            "policy_id": "sop_credit_review_05_01_72a222b08d",
+            "backend": "milvus",
+            "vector_score": 0.7187625169754028,
+            "hybrid_score": 1.1587625169754028,
+            "rerank_score": 0.9668307900428772,
+            "final_rank_score": 0.857633412338382
+          }
+        ],
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.46927872602275655
+      },
+      "text_only_baseline": {
+        "strategy": "text_only_baseline",
+        "query": "征信查询密集且近期新增融资\n征信摘要显示近三个月查询 9 次、新增贷款 2 笔、信用卡使用率约 73%，申请表披露负债与征信余额存在口径差异。\ncredit_card_used_amount=132000；credit_card_total_limit=180000；inquiry_count_3m=9；new_loan_count_3m=2。",
+        "tags": [],
+        "hit": true,
+        "first_relevant_rank": 1,
+        "top_source_id": "pbc_credit_report_guide",
+        "retrieved_sources": [
+          "pbc_credit_report_guide",
+          "sop_credit_review",
+          "sop_credit_review",
+          "reg_credit_reporting_regulation",
+          "sop_credit_review",
+          "sop_credit_review",
+          "sop_post_loan_warning",
+          "reg_credit_business_management"
+        ],
+        "top_policy_ids": [
+          "pbc_credit_report_guide_03_01_3eb94d02a4",
+          "sop_credit_review_04_01_b9ad9558a9",
+          "sop_credit_review_06_01_e4ac0eb93a",
+          "reg_credit_reporting_regulation_03_01_6368187af2",
+          "sop_credit_review_05_01_72a222b08d"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "pbc_credit_report_guide_03_01_3eb94d02a4",
+            "backend": "milvus",
+            "vector_score": 0.7458467483520508,
+            "hybrid_score": 0.8258467483520507,
+            "rerank_score": 0.9862557053565979,
+            "final_rank_score": 0.9937758337249993
+          },
+          {
+            "policy_id": "sop_credit_review_04_01_b9ad9558a9",
+            "backend": "milvus",
+            "vector_score": 0.7413279414176941,
+            "hybrid_score": 0.821327941417694,
+            "rerank_score": 0.9951968789100647,
+            "final_rank_score": 0.9904270390114138
+          },
+          {
+            "policy_id": "sop_credit_review_06_01_e4ac0eb93a",
+            "backend": "milvus",
+            "vector_score": 0.7215306758880615,
+            "hybrid_score": 0.7615306758880616,
+            "rerank_score": 0.9929330348968506,
+            "final_rank_score": 0.8621723558013445
+          },
+          {
+            "policy_id": "reg_credit_reporting_regulation_03_01_6368187af2",
+            "backend": "milvus",
+            "vector_score": 0.7290725111961365,
+            "hybrid_score": 0.7690725111961365,
+            "rerank_score": 0.9624364972114563,
+            "final_rank_score": 0.8569201399790743
+          },
+          {
+            "policy_id": "sop_credit_review_05_01_72a222b08d",
+            "backend": "milvus",
+            "vector_score": 0.7088440656661987,
+            "hybrid_score": 0.7488440656661988,
+            "rerank_score": 0.9938032627105713,
+            "final_rank_score": 0.8359019277816577
+          }
+        ],
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.7653606369886218
+      },
+      "state_shape": {
+        "risk_count": 1,
+        "evidence_count": 1
+      }
+    },
+    {
+      "case_id": "signal_purpose_flow_mismatch",
+      "risk_code": "PURPOSE_FLOW_MISMATCH",
+      "rule_id": "RULE_PURPOSE_002",
+      "category": "purpose_mismatch",
+      "expected_source_ids": [
+        "sop_purpose_review",
+        "reg_working_capital_2024",
+        "sop_sme_due_diligence"
+      ],
+      "search_plan": {
+        "strategy": "structured_risk_signal_taxonomy",
+        "tags": [
+          "purpose",
+          "fund_flow",
+          "sme",
+          "working_capital",
+          "fraud",
+          "manual_review"
+        ],
+        "query": "风险码：PURPOSE_FLOW_MISMATCH\n规则编号：RULE_PURPOSE_002\n风险类别：purpose_mismatch\n命中特征：{\"declared_purpose\": \"小微经营进货\", \"non_operating_outflow_count\": 2, \"suspicious_terms\": [\"证券\", \"消费金融\", \"借款归还\"]}\n证据摘要：贷款用途=小微经营进货；流水摘要包含证券转出、消费金融还款，未见供应商进货付款。\n检索目标：查询贷款用途与资金流向不匹配、经营真实性和资金挪用风险审核依据\n候选术语：贷款用途；资金流向；经营进货；证券投资；借新还旧；用途真实性",
+        "feature_values": {
+          "declared_purpose": "小微经营进货",
+          "suspicious_terms": [
+            "证券",
+            "消费金融",
+            "借款归还"
+          ],
+          "non_operating_outflow_count": 2
+        }
+      },
+      "structured_signal_taxonomy": {
+        "strategy": "structured_signal_taxonomy",
+        "query": "风险码：PURPOSE_FLOW_MISMATCH\n规则编号：RULE_PURPOSE_002\n风险类别：purpose_mismatch\n命中特征：{\"declared_purpose\": \"小微经营进货\", \"non_operating_outflow_count\": 2, \"suspicious_terms\": [\"证券\", \"消费金融\", \"借款归还\"]}\n证据摘要：贷款用途=小微经营进货；流水摘要包含证券转出、消费金融还款，未见供应商进货付款。\n检索目标：查询贷款用途与资金流向不匹配、经营真实性和资金挪用风险审核依据\n候选术语：贷款用途；资金流向；经营进货；证券投资；借新还旧；用途真实性",
+        "tags": [
+          "purpose",
+          "fund_flow",
+          "sme",
+          "working_capital",
+          "fraud",
+          "manual_review"
+        ],
+        "hit": true,
+        "first_relevant_rank": 1,
+        "top_source_id": "sop_purpose_review",
+        "retrieved_sources": [
+          "sop_purpose_review",
+          "sop_fraud_review",
+          "sop_purpose_review",
+          "sop_purpose_review",
+          "reg_consumer_finance_company_2024",
+          "sop_purpose_review",
+          "sop_purpose_review",
+          "sop_purpose_review"
+        ],
+        "top_policy_ids": [
+          "sop_purpose_review_03_01_87ca18a4d2",
+          "sop_fraud_review_01_01_2e01f0120f",
+          "sop_purpose_review_01_01_88aceec7a8",
+          "sop_purpose_review_10_01_82d0aa4283",
+          "reg_consumer_finance_company_2024_01_01_300fe97c71"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "sop_purpose_review_03_01_87ca18a4d2",
+            "backend": "milvus",
+            "vector_score": 0.7462788820266724,
+            "hybrid_score": 1.3462788820266722,
+            "rerank_score": 0.6878750920295715,
+            "final_rank_score": 0.8776343088358529
+          },
+          {
+            "policy_id": "sop_fraud_review_01_01_2e01f0120f",
+            "backend": "milvus",
+            "vector_score": 0.692489504814148,
+            "hybrid_score": 0.812489504814148,
+            "rerank_score": 0.7846852540969849,
+            "final_rank_score": 0.6936196984767112
+          },
+          {
+            "policy_id": "sop_purpose_review_01_01_88aceec7a8",
+            "backend": "milvus",
+            "vector_score": 0.6667493581771851,
+            "hybrid_score": 1.026749358177185,
+            "rerank_score": 0.6760116815567017,
+            "final_rank_score": 0.6792381597021545
+          },
+          {
+            "policy_id": "sop_purpose_review_10_01_82d0aa4283",
+            "backend": "milvus",
+            "vector_score": 0.6718369126319885,
+            "hybrid_score": 1.0718369126319884,
+            "rerank_score": 0.647763729095459,
+            "final_rank_score": 0.6694124406293336
+          },
+          {
+            "policy_id": "reg_consumer_finance_company_2024_01_01_300fe97c71",
+            "backend": "milvus",
+            "vector_score": 0.6897538900375366,
+            "hybrid_score": 1.0497538900375365,
+            "rerank_score": 0.6491426229476929,
+            "final_rank_score": 0.6584802862866597
+          }
+        ],
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.46927872602275655
+      },
+      "text_only_baseline": {
+        "strategy": "text_only_baseline",
+        "query": "经营进货用途与资金流向不匹配\n申请用途为小微经营进货，但流水摘要出现证券转出、消费金融还款等非经营性资金流向，缺少上下游交易和采购合同支撑。\n贷款用途=小微经营进货；流水摘要包含证券转出、消费金融还款，未见供应商进货付款。",
+        "tags": [],
+        "hit": true,
+        "first_relevant_rank": 1,
+        "top_source_id": "reg_working_capital_2024",
+        "retrieved_sources": [
+          "reg_working_capital_2024",
+          "sop_purpose_review",
+          "sop_purpose_review",
+          "sop_purpose_review",
+          "reg_consumer_finance_company_2024",
+          "sop_business_cashflow",
+          "sop_purpose_review",
+          "sop_sme_due_diligence"
+        ],
+        "top_policy_ids": [
+          "reg_working_capital_2024_02_01_a6c097700d",
+          "sop_purpose_review_03_01_87ca18a4d2",
+          "sop_purpose_review_08_01_c890f585a4",
+          "sop_purpose_review_06_01_0a85d507e6",
+          "reg_consumer_finance_company_2024_01_01_300fe97c71"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "reg_working_capital_2024_02_01_a6c097700d",
+            "backend": "milvus",
+            "vector_score": 0.7550035715103149,
+            "hybrid_score": 0.795003571510315,
+            "rerank_score": 0.8495819568634033,
+            "final_rank_score": 0.9047474942510866
+          },
+          {
+            "policy_id": "sop_purpose_review_03_01_87ca18a4d2",
+            "backend": "milvus",
+            "vector_score": 0.6734179258346558,
+            "hybrid_score": 0.7134179258346558,
+            "rerank_score": 0.9892820119857788,
+            "final_rank_score": 0.8403184552765349
+          },
+          {
+            "policy_id": "sop_purpose_review_08_01_c890f585a4",
+            "backend": "milvus",
+            "vector_score": 0.6794719696044922,
+            "hybrid_score": 0.7194719696044922,
+            "rerank_score": 0.8972720503807068,
+            "final_rank_score": 0.7894318966568394
+          },
+          {
+            "policy_id": "sop_purpose_review_06_01_0a85d507e6",
+            "backend": "milvus",
+            "vector_score": 0.6677157878875732,
+            "hybrid_score": 0.7077157878875733,
+            "rerank_score": 0.9271213412284851,
+            "final_rank_score": 0.786774709039507
+          },
+          {
+            "policy_id": "reg_consumer_finance_company_2024_01_01_300fe97c71",
+            "backend": "milvus",
+            "vector_score": 0.6640880107879639,
+            "hybrid_score": 0.7040880107879639,
+            "rerank_score": 0.8915591835975647,
+            "final_rank_score": 0.7554267755210278
+          }
+        ],
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.9469024295259745
+      },
+      "state_shape": {
+        "risk_count": 1,
+        "evidence_count": 1
+      }
+    },
+    {
+      "case_id": "signal_missing_required_documents",
+      "risk_code": "MISSING_REQUIRED_DOCUMENTS",
+      "rule_id": "RULE_MATERIAL_001",
+      "category": "missing_document",
+      "expected_source_ids": [
+        "sop_material_checklist",
+        "sop_manual_review",
+        "sop_application_intake"
+      ],
+      "search_plan": {
+        "strategy": "structured_risk_signal_taxonomy",
+        "tags": [
+          "material",
+          "supplement",
+          "manual_review",
+          "evidence"
+        ],
+        "query": "风险码：MISSING_REQUIRED_DOCUMENTS\n规则编号：RULE_MATERIAL_001\n风险类别：missing_document\n命中特征：{\"missing_documents\": [\"bank_statement\", \"credit_summary\", \"purpose_contract\"], \"required_document_count\": 4, \"submitted_document_count\": 1}\n证据摘要：材料清单仅包含贷款申请表，未上传银行流水、征信摘要、用途合同或收入佐证。\n检索目标：查询贷款申请材料缺失、补件要求和人工复核口径\n候选术语：材料缺失；补件；人工复核；贷款申请材料",
+        "feature_values": {
+          "missing_documents": [
+            "bank_statement",
+            "credit_summary",
+            "purpose_contract"
+          ],
+          "required_document_count": 4,
+          "submitted_document_count": 1
+        }
+      },
+      "structured_signal_taxonomy": {
+        "strategy": "structured_signal_taxonomy",
+        "query": "风险码：MISSING_REQUIRED_DOCUMENTS\n规则编号：RULE_MATERIAL_001\n风险类别：missing_document\n命中特征：{\"missing_documents\": [\"bank_statement\", \"credit_summary\", \"purpose_contract\"], \"required_document_count\": 4, \"submitted_document_count\": 1}\n证据摘要：材料清单仅包含贷款申请表，未上传银行流水、征信摘要、用途合同或收入佐证。\n检索目标：查询贷款申请材料缺失、补件要求和人工复核口径\n候选术语：材料缺失；补件；人工复核；贷款申请材料",
+        "tags": [
+          "material",
+          "supplement",
+          "manual_review",
+          "evidence"
+        ],
+        "hit": true,
+        "first_relevant_rank": 1,
+        "top_source_id": "sop_material_checklist",
+        "retrieved_sources": [
+          "sop_material_checklist",
+          "sop_material_checklist",
+          "sop_material_checklist",
+          "sop_material_checklist",
+          "sop_report_writing",
+          "public_bank_product_materials",
+          "sop_material_checklist",
+          "sop_purpose_review"
+        ],
+        "top_policy_ids": [
+          "sop_material_checklist_03_01_7b8c0699e3",
+          "sop_material_checklist_04_01_d228509f1c",
+          "sop_material_checklist_08_01_040c0a8c25",
+          "sop_material_checklist_09_01_90a9575ad9",
+          "sop_report_writing_03_01_19fc946091"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "sop_material_checklist_03_01_7b8c0699e3",
+            "backend": "milvus",
+            "vector_score": 0.659489095211029,
+            "hybrid_score": 0.9394890952110291,
+            "rerank_score": 0.8528309464454651,
+            "final_rank_score": 0.8606185035469959
+          },
+          {
+            "policy_id": "sop_material_checklist_04_01_d228509f1c",
+            "backend": "milvus",
+            "vector_score": 0.6850802898406982,
+            "hybrid_score": 1.0050802898406983,
+            "rerank_score": 0.785004198551178,
+            "final_rank_score": 0.8232639180994381
+          },
+          {
+            "policy_id": "sop_material_checklist_08_01_040c0a8c25",
+            "backend": "milvus",
+            "vector_score": 0.7010287046432495,
+            "hybrid_score": 0.9810287046432495,
+            "rerank_score": 0.7907266020774841,
+            "final_rank_score": 0.8126510289693665
+          },
+          {
+            "policy_id": "sop_material_checklist_09_01_90a9575ad9",
+            "backend": "milvus",
+            "vector_score": 0.7134861946105957,
+            "hybrid_score": 0.9934861946105957,
+            "rerank_score": 0.7788228988647461,
+            "final_rank_score": 0.8067985050128355
+          },
+          {
+            "policy_id": "sop_report_writing_03_01_19fc946091",
+            "backend": "milvus",
+            "vector_score": 0.6871649026870728,
+            "hybrid_score": 0.9271649026870727,
+            "rerank_score": 0.7910128235816956,
+            "final_rank_score": 0.7729770139436263
+          }
+        ],
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.46927872602275655
+      },
+      "text_only_baseline": {
+        "strategy": "text_only_baseline",
+        "query": "关键申请材料缺失\n当前材料包缺少银行流水、征信摘要或用途证明，无法完成收入真实性、负债压力和贷款用途核验。\n材料清单仅包含贷款申请表，未上传银行流水、征信摘要、用途合同或收入佐证。",
+        "tags": [],
+        "hit": true,
+        "first_relevant_rank": 2,
+        "top_source_id": "reg_personal_loan_2024",
+        "retrieved_sources": [
+          "reg_personal_loan_2024",
+          "sop_material_checklist",
+          "reg_personal_loan_2024",
+          "sop_statement_review",
+          "sop_material_checklist",
+          "sop_material_checklist",
+          "sop_purpose_review",
+          "sop_material_checklist"
+        ],
+        "top_policy_ids": [
+          "reg_personal_loan_2024_04_01_e6c2189f39",
+          "sop_material_checklist_04_01_d228509f1c",
+          "reg_personal_loan_2024_02_01_c64e846ea9",
+          "sop_statement_review_07_01_b1609395e5",
+          "sop_material_checklist_03_01_7b8c0699e3"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "reg_personal_loan_2024_04_01_e6c2189f39",
+            "backend": "milvus",
+            "vector_score": 0.7248321175575256,
+            "hybrid_score": 0.7248321175575256,
+            "rerank_score": 0.9813941717147827,
+            "final_rank_score": 0.9619674778127019
+          },
+          {
+            "policy_id": "sop_material_checklist_04_01_d228509f1c",
+            "backend": "milvus",
+            "vector_score": 0.6772897839546204,
+            "hybrid_score": 0.7172897839546204,
+            "rerank_score": 0.925420880317688,
+            "final_rank_score": 0.8930339128325206
+          },
+          {
+            "policy_id": "reg_personal_loan_2024_02_01_c64e846ea9",
+            "backend": "milvus",
+            "vector_score": 0.6747719049453735,
+            "hybrid_score": 0.7147719049453736,
+            "rerank_score": 0.9152768850326538,
+            "final_rank_score": 0.8758796680165568
+          },
+          {
+            "policy_id": "sop_statement_review_07_01_b1609395e5",
+            "backend": "milvus",
+            "vector_score": 0.6942229270935059,
+            "hybrid_score": 0.7342229270935059,
+            "rerank_score": 0.7017402052879333,
+            "final_rank_score": 0.8082091299721821
+          },
+          {
+            "policy_id": "sop_material_checklist_03_01_7b8c0699e3",
+            "backend": "milvus",
+            "vector_score": 0.6887447834014893,
+            "hybrid_score": 0.6887447834014893,
+            "rerank_score": 0.9143499732017517,
+            "final_rank_score": 0.7698348464947798
+          }
+        ],
+        "recall_at_1": 0,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "mrr": 0.5,
+        "ndcg_at_5": 0.2960819109658653
+      },
+      "state_shape": {
+        "risk_count": 1,
+        "evidence_count": 1
+      }
+    },
+    {
+      "case_id": "signal_llm_risk_discovery_boundary",
+      "risk_code": "LLM_RISK_DISCOVERY",
+      "rule_id": "LLM_RISK_AGENT_001",
+      "category": "fraud",
+      "expected_source_ids": [
+        "sop_manual_review",
+        "sop_report_writing",
+        "sop_rag_governance"
+      ],
+      "search_plan": {
+        "strategy": "structured_risk_signal_taxonomy",
+        "tags": [
+          "manual_review",
+          "evidence",
+          "ai_boundary"
+        ],
+        "query": "风险码：LLM_RISK_DISCOVERY\n规则编号：LLM_RISK_AGENT_001\n风险类别：fraud\n命中特征：{\"llm_added\": true, \"manual_decision_required\": true, \"requires_evidence_grounding\": true}\n证据摘要：收入虚高、快进快出、征信查询密集等弱信号同时出现，但不能由模型直接审批或拒绝。\n检索目标：查询智能体补充风险的证据约束、人工复核和模型边界要求\n候选术语：AI 风险提示；证据约束；人工复核；不得自动审批",
+        "feature_values": {
+          "llm_added": true,
+          "requires_evidence_grounding": true,
+          "manual_decision_required": true
+        }
+      },
+      "structured_signal_taxonomy": {
+        "strategy": "structured_signal_taxonomy",
+        "query": "风险码：LLM_RISK_DISCOVERY\n规则编号：LLM_RISK_AGENT_001\n风险类别：fraud\n命中特征：{\"llm_added\": true, \"manual_decision_required\": true, \"requires_evidence_grounding\": true}\n证据摘要：收入虚高、快进快出、征信查询密集等弱信号同时出现，但不能由模型直接审批或拒绝。\n检索目标：查询智能体补充风险的证据约束、人工复核和模型边界要求\n候选术语：AI 风险提示；证据约束；人工复核；不得自动审批",
+        "tags": [
+          "manual_review",
+          "evidence",
+          "ai_boundary"
+        ],
+        "hit": true,
+        "first_relevant_rank": 1,
+        "top_source_id": "sop_manual_review",
+        "retrieved_sources": [
+          "sop_manual_review",
+          "sop_manual_review",
+          "sop_manual_review",
+          "sop_manual_review",
+          "sop_manual_review",
+          "sop_fraud_review",
+          "sop_credit_review",
+          "sop_fraud_review"
+        ],
+        "top_policy_ids": [
+          "sop_manual_review_07_01_3609f66799",
+          "sop_manual_review_04_01_a2c0043475",
+          "sop_manual_review_06_01_ac727db3f3",
+          "sop_manual_review_01_01_10e62e7f5b",
+          "sop_manual_review_03_01_9dde9ea96a"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "sop_manual_review_07_01_3609f66799",
+            "backend": "milvus",
+            "vector_score": 0.643041729927063,
+            "hybrid_score": 1.083041729927063,
+            "rerank_score": 0.8518040180206299,
+            "final_rank_score": 0.8898484433004905
+          },
+          {
+            "policy_id": "sop_manual_review_04_01_a2c0043475",
+            "backend": "milvus",
+            "vector_score": 0.5846894383430481,
+            "hybrid_score": 0.904689438343048,
+            "rerank_score": 0.9197050929069519,
+            "final_rank_score": 0.8538815679710832
+          },
+          {
+            "policy_id": "sop_manual_review_06_01_ac727db3f3",
+            "backend": "milvus",
+            "vector_score": 0.6555184125900269,
+            "hybrid_score": 1.0955184125900268,
+            "rerank_score": 0.7961941361427307,
+            "final_rank_score": 0.8342619352652139
+          },
+          {
+            "policy_id": "sop_manual_review_01_01_10e62e7f5b",
+            "backend": "milvus",
+            "vector_score": 0.632297694683075,
+            "hybrid_score": 1.112297694683075,
+            "rerank_score": 0.7674638628959656,
+            "final_rank_score": 0.8121218438781276
+          },
+          {
+            "policy_id": "sop_manual_review_03_01_9dde9ea96a",
+            "backend": "milvus",
+            "vector_score": 0.6344701051712036,
+            "hybrid_score": 0.9544701051712036,
+            "rerank_score": 0.8018041253089905,
+            "final_rank_score": 0.7508807416528748
+          }
+        ],
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.46927872602275655
+      },
+      "text_only_baseline": {
+        "strategy": "text_only_baseline",
+        "query": "LLM 补充组合风险需要证据约束\n智能体基于多材料弱信号提出包装贷疑点，需要绑定 evidence_id、policy_id，并交由人工信审员复核。\n收入虚高、快进快出、征信查询密集等弱信号同时出现，但不能由模型直接审批或拒绝。",
+        "tags": [],
+        "hit": true,
+        "first_relevant_rank": 6,
+        "top_source_id": "sop_fraud_review",
+        "retrieved_sources": [
+          "sop_fraud_review",
+          "sop_fraud_review",
+          "sop_fraud_review",
+          "reg_personal_loan_2024",
+          "sop_credit_review",
+          "sop_manual_review",
+          "sop_purpose_review",
+          "sop_report_writing"
+        ],
+        "top_policy_ids": [
+          "sop_fraud_review_10_01_e003e8e62e",
+          "sop_fraud_review_01_01_2e01f0120f",
+          "sop_fraud_review_05_01_ca1e766167",
+          "reg_personal_loan_2024_05_01_2a6981a198",
+          "sop_credit_review_01_01_368bc3b86d"
+        ],
+        "top_scores": [
+          {
+            "policy_id": "sop_fraud_review_10_01_e003e8e62e",
+            "backend": "milvus",
+            "vector_score": 0.7226514220237732,
+            "hybrid_score": 0.8026514220237732,
+            "rerank_score": 0.9973176121711731,
+            "final_rank_score": 0.9995719871307949
+          },
+          {
+            "policy_id": "sop_fraud_review_01_01_2e01f0120f",
+            "backend": "milvus",
+            "vector_score": 0.6619453430175781,
+            "hybrid_score": 0.7019453430175782,
+            "rerank_score": 0.9979724287986755,
+            "final_rank_score": 0.8424625110285815
+          },
+          {
+            "policy_id": "sop_fraud_review_05_01_ca1e766167",
+            "backend": "milvus",
+            "vector_score": 0.6331844329833984,
+            "hybrid_score": 0.6331844329833984,
+            "rerank_score": 0.9947775602340698,
+            "final_rank_score": 0.732809505156347
+          },
+          {
+            "policy_id": "reg_personal_loan_2024_05_01_2a6981a198",
+            "backend": "milvus",
+            "vector_score": 0.6247608661651611,
+            "hybrid_score": 0.6247608661651611,
+            "rerank_score": 0.9415500164031982,
+            "final_rank_score": 0.6848407390299488
+          },
+          {
+            "policy_id": "sop_credit_review_01_01_368bc3b86d",
+            "backend": "milvus",
+            "vector_score": 0.6218772530555725,
+            "hybrid_score": 0.6218772530555725,
+            "rerank_score": 0.9431285858154297,
+            "final_rank_score": 0.6813616305757408
+          }
+        ],
+        "recall_at_1": 0,
+        "recall_at_3": 0,
+        "recall_at_5": 0,
+        "recall_at_8": 1,
+        "mrr": 0.16666666666666666,
+        "ndcg_at_5": 0.20210734650054762
+      },
+      "state_shape": {
+        "risk_count": 1,
+        "evidence_count": 1
+      }
+    }
+  ]
+}

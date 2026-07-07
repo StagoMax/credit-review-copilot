@@ -1,0 +1,97 @@
+[
+  {
+    "case_id": "signal_income_proof_gt_salary_flow",
+    "risk_code": "INCOME_PROOF_GT_SALARY_FLOW",
+    "rule_id": "RULE_INCOME_003",
+    "category": "income_consistency",
+    "title": "收入证明明显高于稳定工资流水",
+    "description": "申请表和收入证明月收入均为 28000 元，但近 6 个月工资流水均值约 9033 元，收入证明缺少个税、社保、公积金或奖金发放证据支持。",
+    "feature_values": {
+      "declared_monthly_income": 28000,
+      "income_proof_monthly_income": 28000,
+      "salary_avg": 9033.33,
+      "proof_to_salary_ratio": 3.1
+    },
+    "evidence_text": "申请表 declared_monthly_income=28000；收入证明 monthly_income=28000；工资流水 6 笔均值约 9033。",
+    "expected_source_ids": ["sop_income_review", "sop_tax_social_security", "reg_personal_loan_2024"]
+  },
+  {
+    "case_id": "signal_cashflow_fast_in_out",
+    "risk_code": "CASHFLOW_FAST_IN_OUT",
+    "rule_id": "RULE_STATEMENT_001",
+    "category": "cashflow_anomaly",
+    "title": "贷前同一交易对手快进快出",
+    "description": "申请前 30 天内出现李某转入 50000 元后次日向同一对手转出 49800 元，金额接近、间隔短、余额未沉淀。",
+    "feature_values": {
+      "short_turnaround_count": 1,
+      "counterparty": "李某",
+      "amount_in": 50000,
+      "amount_out": 49800,
+      "days_between": 1
+    },
+    "evidence_text": "2025-12-15 转入 李某 in 50000；2025-12-16 转出 李某 out 49800。",
+    "expected_source_ids": ["sop_statement_review", "sop_fraud_review", "sop_phone_verification"]
+  },
+  {
+    "case_id": "signal_credit_pressure_recent_financing",
+    "risk_code": "CREDIT_PRESSURE_RECENT_FINANCING",
+    "rule_id": "RULE_CREDIT_002",
+    "category": "credit_pressure",
+    "title": "征信查询密集且近期新增融资",
+    "description": "征信摘要显示近三个月查询 9 次、新增贷款 2 笔、信用卡使用率约 73%，申请表披露负债与征信余额存在口径差异。",
+    "feature_values": {
+      "inquiry_count_3m": 9,
+      "new_loan_count_3m": 2,
+      "credit_card_utilization": 0.73,
+      "declared_existing_debt": 50000,
+      "active_loan_balance": 168000
+    },
+    "evidence_text": "credit_card_used_amount=132000；credit_card_total_limit=180000；inquiry_count_3m=9；new_loan_count_3m=2。",
+    "expected_source_ids": ["sop_credit_review", "pbc_credit_report_guide", "sop_fraud_review"]
+  },
+  {
+    "case_id": "signal_purpose_flow_mismatch",
+    "risk_code": "PURPOSE_FLOW_MISMATCH",
+    "rule_id": "RULE_PURPOSE_002",
+    "category": "purpose_mismatch",
+    "title": "经营进货用途与资金流向不匹配",
+    "description": "申请用途为小微经营进货，但流水摘要出现证券转出、消费金融还款等非经营性资金流向，缺少上下游交易和采购合同支撑。",
+    "feature_values": {
+      "declared_purpose": "小微经营进货",
+      "suspicious_terms": ["证券", "消费金融", "借款归还"],
+      "non_operating_outflow_count": 2
+    },
+    "evidence_text": "贷款用途=小微经营进货；流水摘要包含证券转出、消费金融还款，未见供应商进货付款。",
+    "expected_source_ids": ["sop_purpose_review", "reg_working_capital_2024", "sop_sme_due_diligence"]
+  },
+  {
+    "case_id": "signal_missing_required_documents",
+    "risk_code": "MISSING_REQUIRED_DOCUMENTS",
+    "rule_id": "RULE_MATERIAL_001",
+    "category": "missing_document",
+    "title": "关键申请材料缺失",
+    "description": "当前材料包缺少银行流水、征信摘要或用途证明，无法完成收入真实性、负债压力和贷款用途核验。",
+    "feature_values": {
+      "missing_documents": ["bank_statement", "credit_summary", "purpose_contract"],
+      "required_document_count": 4,
+      "submitted_document_count": 1
+    },
+    "evidence_text": "材料清单仅包含贷款申请表，未上传银行流水、征信摘要、用途合同或收入佐证。",
+    "expected_source_ids": ["sop_material_checklist", "sop_manual_review", "sop_application_intake"]
+  },
+  {
+    "case_id": "signal_llm_risk_discovery_boundary",
+    "risk_code": "LLM_RISK_DISCOVERY",
+    "rule_id": "LLM_RISK_AGENT_001",
+    "category": "fraud",
+    "title": "LLM 补充组合风险需要证据约束",
+    "description": "智能体基于多材料弱信号提出包装贷疑点，需要绑定 evidence_id、policy_id，并交由人工信审员复核。",
+    "feature_values": {
+      "llm_added": true,
+      "requires_evidence_grounding": true,
+      "manual_decision_required": true
+    },
+    "evidence_text": "收入虚高、快进快出、征信查询密集等弱信号同时出现，但不能由模型直接审批或拒绝。",
+    "expected_source_ids": ["sop_manual_review", "sop_report_writing", "sop_rag_governance"]
+  }
+]

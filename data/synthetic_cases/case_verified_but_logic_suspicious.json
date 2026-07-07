@@ -1,0 +1,103 @@
+{
+  "case_id": "case_verified_but_logic_suspicious",
+  "documents": [
+    {
+      "document_id": "doc_application",
+      "document_type": "loan_application",
+      "fields": {
+        "applicant_name": "周明",
+        "employer_name": "杭州周明五金商行",
+        "declared_monthly_income": 26000,
+        "loan_amount": 180000,
+        "loan_term_months": 24,
+        "loan_purpose": "经营周转及采购货款",
+        "declared_existing_debt": 50000,
+        "channel": "客户经理线下进件"
+      }
+    },
+    {
+      "document_id": "doc_income",
+      "document_type": "income_proof",
+      "fields": {
+        "person_name": "周明",
+        "employer_name": "杭州周明五金商行",
+        "monthly_income": 25000,
+        "job_title": "个体经营者",
+        "issue_date": "2026-02-18",
+        "seal_detected": true
+      }
+    },
+    {
+      "document_id": "doc_statement",
+      "document_type": "bank_statement",
+      "transactions": [
+        {"date": "2025-09-05", "summary": "经营回款", "counterparty": "客户A", "direction": "in", "amount": 28000, "balance": 52000},
+        {"date": "2025-10-05", "summary": "经营回款", "counterparty": "客户B", "direction": "in", "amount": 26500, "balance": 54500},
+        {"date": "2025-11-05", "summary": "经营回款", "counterparty": "客户A", "direction": "in", "amount": 27400, "balance": 57100},
+        {"date": "2025-12-02", "summary": "客户临时周转款", "counterparty": "客户C", "direction": "in", "amount": 82000, "balance": 135000},
+        {"date": "2025-12-03", "summary": "客户C往来款退回", "counterparty": "客户C", "direction": "out", "amount": 80000, "balance": 55000},
+        {"date": "2026-01-06", "summary": "经营回款", "counterparty": "客户B", "direction": "in", "amount": 26900, "balance": 81900},
+        {"date": "2026-01-18", "summary": "证券投资", "counterparty": "某证券公司", "direction": "out", "amount": 70000, "balance": 11900},
+        {"date": "2026-02-05", "summary": "经营回款", "counterparty": "客户A", "direction": "in", "amount": 28100, "balance": 40000}
+      ]
+    },
+    {
+      "document_id": "doc_credit",
+      "document_type": "credit_summary",
+      "fields": {
+        "active_loan_balance": 50000,
+        "credit_card_used_amount": 18000,
+        "credit_card_total_limit": 120000,
+        "current_overdue_count": 0,
+        "historical_overdue_count": 0,
+        "inquiry_count_3m": 2,
+        "new_loan_count_3m": 0
+      }
+    },
+    {
+      "document_id": "doc_external_verification",
+      "document_type": "external_verification",
+      "checks": [
+        {
+          "check_id": "vf_identity_pass",
+          "system": "身份二要素核验接口",
+          "check_type": "identity_two_factor",
+          "status": "pass",
+          "conclusion": "一致",
+          "summary": "姓名与证件号核验一致。",
+          "fields": {"name_match": true, "id_no_match": true}
+        },
+        {
+          "check_id": "vf_statement_pass",
+          "system": "银行流水验真接口",
+          "check_type": "bank_statement_authenticity",
+          "status": "pass",
+          "conclusion": "验真通过",
+          "summary": "流水文件来源、账户名和基础格式校验通过。",
+          "fields": {"tamper_detected": false, "account_name_match": true}
+        },
+        {
+          "check_id": "vf_business_pass",
+          "system": "工商信息查询接口",
+          "check_type": "business_registry",
+          "status": "pass",
+          "conclusion": "企业存续",
+          "summary": "商户登记状态为存续，未见经营异常。",
+          "fields": {"company_status": "存续", "abnormal_operation": false}
+        },
+        {
+          "check_id": "vf_invoice_pass",
+          "system": "电子票据二维码查验接口",
+          "check_type": "invoice_qr_verification",
+          "status": "pass",
+          "conclusion": "票据字段一致",
+          "summary": "采购相关票据二维码查验通过。",
+          "fields": {"invoice_amount": 96000, "buyer_name_match": true, "seller_status": "正常"}
+        }
+      ]
+    }
+  ],
+  "ground_truth": {
+    "expected_categories": ["cashflow_anomaly", "purpose_mismatch"]
+  }
+}

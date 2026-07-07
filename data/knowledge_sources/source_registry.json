@@ -1,0 +1,92 @@
+[
+  {
+    "source_id": "reg_personal_loan_2024",
+    "title": "个人贷款管理办法公开监管摘要",
+    "source_type": "public_regulation_summary",
+    "source_url": "https://www.nfra.gov.cn/",
+    "file": "data/knowledge_sources/public/reg_personal_loan_2024.md",
+    "product_scope": ["personal_loan", "consumer_loan"],
+    "license_note": "Public regulator document summarized for demo RAG; not a full reproduction."
+  },
+  {
+    "source_id": "reg_working_capital_2024",
+    "title": "流动资金贷款管理办法公开监管摘要",
+    "source_type": "public_regulation_summary",
+    "source_url": "https://www.nfra.gov.cn/",
+    "file": "data/knowledge_sources/public/reg_working_capital_2024.md",
+    "product_scope": ["sme_loan", "working_capital"],
+    "license_note": "Public regulator document summarized for demo RAG; not a full reproduction."
+  },
+  {
+    "source_id": "reg_internet_loan_2020",
+    "title": "商业银行互联网贷款管理暂行办法公开监管摘要",
+    "source_type": "public_regulation_summary",
+    "source_url": "https://www.nfra.gov.cn/",
+    "file": "data/knowledge_sources/public/reg_internet_loan_2020.md",
+    "product_scope": ["internet_loan", "consumer_loan"],
+    "license_note": "Public regulator document summarized for demo RAG; not a full reproduction."
+  },
+  {
+    "source_id": "pbc_credit_report_guide",
+    "title": "个人信用报告公开解读摘要",
+    "source_type": "public_education_summary",
+    "source_url": "https://www.pbccrc.org.cn/",
+    "file": "data/knowledge_sources/public/pbc_credit_report_guide.md",
+    "product_scope": ["personal_loan", "sme_loan"],
+    "license_note": "Public education content summarized for demo RAG; not a full reproduction."
+  },
+  {
+    "source_id": "sop_income_review",
+    "title": "收入证明与还款能力审核 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-income",
+    "file": "data/knowledge_sources/synthetic_sop/sop_income_review.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_statement_review",
+    "title": "银行流水异常识别 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-statement",
+    "file": "data/knowledge_sources/synthetic_sop/sop_statement_review.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_credit_review",
+    "title": "征信与负债压力审核 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-credit",
+    "file": "data/knowledge_sources/synthetic_sop/sop_credit_review.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_purpose_review",
+    "title": "贷款用途合理性审核 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-purpose",
+    "file": "data/knowledge_sources/synthetic_sop/sop_purpose_review.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan", "working_capital"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_fraud_review",
+    "title": "贷前反欺诈与包装贷识别 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-fraud",
+    "file": "data/knowledge_sources/synthetic_sop/sop_fraud_review.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  },
+  {
+    "source_id": "sop_manual_review",
+    "title": "人工复核、补件与 AI 边界 SOP",
+    "source_type": "synthetic_internal_sop",
+    "source_url": "internal-demo://credit-review/sop-human-review",
+    "file": "data/knowledge_sources/synthetic_sop/sop_manual_review.md",
+    "product_scope": ["personal_loan", "consumer_loan", "sme_loan"],
+    "license_note": "Synthetic SOP created for portfolio demo from public business logic."
+  }
+]

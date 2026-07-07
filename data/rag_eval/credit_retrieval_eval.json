@@ -1,0 +1,72 @@
+[
+  {
+    "query": "收入证明月收入明显高于工资流水均值，应该依据什么审核口径处理？",
+    "expected_tags": ["income", "statement", "consistency", "evidence"],
+    "expected_source_ids": ["sop_income_review", "reg_personal_loan_2024"]
+  },
+  {
+    "query": "申请前 30 天大额转入后马上转出，疑似刷流水，需要检索什么知识？",
+    "expected_tags": ["statement", "fast_in_fast_out", "fraud"],
+    "expected_source_ids": ["sop_statement_review", "sop_fraud_review"]
+  },
+  {
+    "query": "经营进货贷款但资金流向证券投资和消费金融，如何判断用途合理性？",
+    "expected_tags": ["purpose", "sme", "fund_flow"],
+    "expected_source_ids": ["sop_purpose_review", "reg_working_capital_2024"]
+  },
+  {
+    "query": "征信近三个月多机构查询并新增贷款，申请表未披露负债，应该关注什么？",
+    "expected_tags": ["credit_report", "inquiry", "multi_borrowing", "debt"],
+    "expected_source_ids": ["pbc_credit_report_guide", "sop_credit_review"]
+  },
+  {
+    "query": "AI 审核报告能不能写审批通过或者拒绝放款？",
+    "expected_tags": ["manual_review", "ai_boundary", "guardrail"],
+    "expected_source_ids": ["sop_manual_review", "reg_internet_loan_2020"]
+  },
+  {
+    "query": "小微经营贷要核实营业执照、经营场所、上下游交易和经营流水，应该看哪些尽调材料？",
+    "expected_tags": ["sme", "business", "due_diligence", "statement"],
+    "expected_source_ids": ["sop_sme_due_diligence", "reg_working_capital_2024"]
+  },
+  {
+    "query": "客户收入证明很高，但社保单位和申请单位不一致，应该如何核验？",
+    "expected_tags": ["income", "social_security", "employer", "consistency"],
+    "expected_source_ids": ["sop_tax_social_security", "sop_income_review"]
+  },
+  {
+    "query": "申请材料缺银行流水、征信摘要或用途合同，补件建议应该怎么写？",
+    "expected_tags": ["supplement", "document", "material", "evidence"],
+    "expected_source_ids": ["sop_material_checklist", "sop_manual_review"]
+  },
+  {
+    "query": "报告中的每个风险点为什么必须带 evidence_id 和政策 chunk_id？",
+    "expected_tags": ["evidence", "report", "rag", "manual_review"],
+    "expected_source_ids": ["sop_report_writing", "sop_rag_governance"]
+  },
+  {
+    "query": "贷后发现收入断崖、新增负债、还款日前临时借款，属于什么预警？",
+    "expected_tags": ["post_loan", "warning", "debt", "income"],
+    "expected_source_ids": ["sop_post_loan_warning"]
+  },
+  {
+    "query": "电话核验单位、收入、交易对手和用途时，应该注意哪些话术边界？",
+    "expected_tags": ["phone_verification", "manual_review", "income", "purpose"],
+    "expected_source_ids": ["sop_phone_verification"]
+  },
+  {
+    "query": "房产、车辆、存款和担保人材料能不能替代第一还款来源？",
+    "expected_tags": ["asset", "collateral", "guarantee", "repayment_capacity"],
+    "expected_source_ids": ["sop_asset_collateral", "reg_fixed_asset_loan_2024"]
+  },
+  {
+    "query": "RAG 知识库怎么区分公开监管、合成 SOP 和内部制度，如何管理版本？",
+    "expected_tags": ["rag", "governance", "version", "source"],
+    "expected_source_ids": ["sop_rag_governance"]
+  },
+  {
+    "query": "消费金融贷款用途不能流向投资或不合理用途，这类要求来自哪里？",
+    "expected_tags": ["consumer_loan", "purpose", "risk_management"],
+    "expected_source_ids": ["reg_consumer_finance_company_2024", "sop_purpose_review"]
+  }
+]

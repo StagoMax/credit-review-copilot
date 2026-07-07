@@ -1,0 +1,302 @@
+{
+  "backend": {
+    "enabled": true,
+    "connected": true,
+    "uri": "http://localhost:19530",
+    "collection": "credit_policy_chunks",
+    "collection_exists": true,
+    "row_count": 194,
+    "embedding": {
+      "provider": "sentence_transformers",
+      "model": "BAAI/bge-small-zh-v1.5",
+      "dimension": 512,
+      "fallback_reason": null
+    },
+    "reranker": {
+      "provider": "cross_encoder",
+      "model": "BAAI/bge-reranker-base",
+      "fallback_reason": null,
+      "candidate_models": [
+        "BAAI/bge-reranker-base",
+        "cross-encoder/ms-marco-MiniLM-L2-v2"
+      ],
+      "local_only": true,
+      "device": "cpu",
+      "max_length": 512,
+      "fusion": {
+        "neural_weight": 0.65,
+        "hybrid_weight": 0.35
+      }
+    },
+    "message": "Milvus is connected."
+  },
+  "embedding": {
+    "provider": "sentence_transformers",
+    "model": "BAAI/bge-small-zh-v1.5",
+    "dimension": 512,
+    "fallback_reason": null,
+    "batch_size": 64,
+    "batch_latency_ms": 2961.59,
+    "docs_per_second": 21.61
+  },
+  "reranker": {
+    "provider": "cross_encoder",
+    "model": "BAAI/bge-reranker-base",
+    "fallback_reason": null,
+    "candidate_models": [
+      "BAAI/bge-reranker-base",
+      "cross-encoder/ms-marco-MiniLM-L2-v2"
+    ],
+    "local_only": true,
+    "device": "cpu",
+    "max_length": 512,
+    "fusion": {
+      "neural_weight": 0.65,
+      "hybrid_weight": 0.35
+    },
+    "candidate_count": 40,
+    "latency_ms": 7892.51,
+    "pairs_per_second": 5.07
+  },
+  "vector_recall_latency": {
+    "count": 14,
+    "avg_ms": 52.63,
+    "p50_ms": 50.58,
+    "p95_ms": 59.74,
+    "max_ms": 75.65
+  },
+  "end_to_end_rag_latency": {
+    "count": 14,
+    "avg_ms": 7013.01,
+    "p50_ms": 7026.51,
+    "p95_ms": 7544.49,
+    "max_ms": 7828.78
+  },
+  "retrieval_quality": {
+    "cases": 14,
+    "hit_rate": 1.0,
+    "recall_at_1": 0.7857142857142857,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "recall_at_8": 1.0,
+    "mrr": 0.8928571428571429,
+    "ndcg_at_5": 0.8240076639782233,
+    "wrong_source_top1_rate": 0.21428571428571427,
+    "latency": {
+      "count": 14,
+      "avg_ms": 6734.1,
+      "p50_ms": 6756.56,
+      "p95_ms": 7129.13,
+      "max_ms": 7376.59
+    }
+  },
+  "case_reports": [
+    {
+      "query": "收入证明月收入明显高于工资流水均值，应该依据什么审核口径处理？",
+      "latency_ms": 7025.41,
+      "first_relevant_rank": 1,
+      "top_source_id": "sop_income_review",
+      "expected_sources": [
+        "reg_personal_loan_2024",
+        "sop_income_review"
+      ],
+      "top_policy_ids": [
+        "sop_income_review_01_01_c1ed66af2e",
+        "sop_income_review_06_01_7a2235083b",
+        "sop_phone_verification_02_01_2a5fb15dd5"
+      ]
+    },
+    {
+      "query": "申请前 30 天大额转入后马上转出，疑似刷流水，需要检索什么知识？",
+      "latency_ms": 7376.59,
+      "first_relevant_rank": 1,
+      "top_source_id": "sop_statement_review",
+      "expected_sources": [
+        "sop_fraud_review",
+        "sop_statement_review"
+      ],
+      "top_policy_ids": [
+        "sop_statement_review_01_01_c77ae767bf",
+        "sop_phone_verification_03_01_a3302ad1ea",
+        "sop_application_intake_03_01_7f101d868a"
+      ]
+    },
+    {
+      "query": "经营进货贷款但资金流向证券投资和消费金融，如何判断用途合理性？",
+      "latency_ms": 7100.82,
+      "first_relevant_rank": 1,
+      "top_source_id": "sop_purpose_review",
+      "expected_sources": [
+        "reg_working_capital_2024",
+        "sop_purpose_review"
+      ],
+      "top_policy_ids": [
+        "sop_purpose_review_08_01_c890f585a4",
+        "sop_purpose_review_03_01_87ca18a4d2",
+        "sop_purpose_review_06_01_0a85d507e6"
+      ]
+    },
+    {
+      "query": "征信近三个月多机构查询并新增贷款，申请表未披露负债，应该关注什么？",
+      "latency_ms": 6924.81,
+      "first_relevant_rank": 1,
+      "top_source_id": "sop_credit_review",
+      "expected_sources": [
+        "pbc_credit_report_guide",
+        "sop_credit_review"
+      ],
+      "top_policy_ids": [
+        "sop_credit_review_04_01_b9ad9558a9",
+        "sop_post_loan_warning_03_01_6d15d1dfed",
+        "sop_credit_review_06_01_e4ac0eb93a"
+      ]
+    },
+    {
+      "query": "AI 审核报告能不能写审批通过或者拒绝放款？",
+      "latency_ms": 6187.98,
+      "first_relevant_rank": 1,
+      "top_source_id": "sop_manual_review",
+      "expected_sources": [
+        "reg_internet_loan_2020",
+        "sop_manual_review"
+      ],
+      "top_policy_ids": [
+        "sop_manual_review_01_01_10e62e7f5b",
+        "reg_consumer_finance_company_2024_04_01_01277e1253",
+        "sop_manual_review_05_01_4a0c3334a0"
+      ]
+    },
+    {
+      "query": "小微经营贷要核实营业执照、经营场所、上下游交易和经营流水，应该看哪些尽调材料？",
+      "latency_ms": 7003.19,
+      "first_relevant_rank": 2,
+      "top_source_id": "public_bank_product_materials",
+      "expected_sources": [
+        "reg_working_capital_2024",
+        "sop_sme_due_diligence"
+      ],
+      "top_policy_ids": [
+        "public_bank_product_materials_03_01_d0ae6e2719",
+        "reg_working_capital_2024_01_01_388d29c3f0",
+        "sop_sme_due_diligence_02_01_cc33846280"
+      ]
+    },
+    {
+      "query": "客户收入证明很高，但社保单位和申请单位不一致，应该如何核验？",
+      "latency_ms": 7129.13,
+      "first_relevant_rank": 1,
+      "top_source_id": "sop_tax_social_security",
+      "expected_sources": [
+        "sop_income_review",
+        "sop_tax_social_security"
+      ],
+      "top_policy_ids": [
+        "sop_tax_social_security_02_01_6e151a2e51",
+        "sop_income_review_01_01_c1ed66af2e",
+        "sop_tax_social_security_01_01_a10f54132b"
+      ]
+    },
+    {
+      "query": "申请材料缺银行流水、征信摘要或用途合同，补件建议应该怎么写？",
+      "latency_ms": 6871.49,
+      "first_relevant_rank": 2,
+      "top_source_id": "sop_report_writing",
+      "expected_sources": [
+        "sop_manual_review",
+        "sop_material_checklist"
+      ],
+      "top_policy_ids": [
+        "sop_report_writing_01_01_c3cbe4b3ed",
+        "sop_material_checklist_03_01_7b8c0699e3",
+        "sop_manual_review_04_01_a2c0043475"
+      ]
+    },
+    {
+      "query": "报告中的每个风险点为什么必须带 evidence_id 和政策 chunk_id？",
+      "latency_ms": 6179.0,
+      "first_relevant_rank": 1,
+      "top_source_id": "sop_report_writing",
+      "expected_sources": [
+        "sop_rag_governance",
+        "sop_report_writing"
+      ],
+      "top_policy_ids": [
+        "sop_report_writing_03_01_19fc946091",
+        "sop_manual_review_02_01_1ea49b7a2c",
+        "sop_report_writing_05_01_2f4d45d94b"
+      ]
+    },
+    {
+      "query": "贷后发现收入断崖、新增负债、还款日前临时借款，属于什么预警？",
+      "latency_ms": 6359.61,
+      "first_relevant_rank": 1,
+      "top_source_id": "sop_post_loan_warning",
+      "expected_sources": [
+        "sop_post_loan_warning"
+      ],
+      "top_policy_ids": [
+        "sop_post_loan_warning_01_01_1439dd0d83",
+        "sop_post_loan_warning_03_01_6d15d1dfed",
+        "sop_post_loan_warning_02_01_138ba2772d"
+      ]
+    },
+    {
+      "query": "电话核验单位、收入、交易对手和用途时，应该注意哪些话术边界？",
+      "latency_ms": 6597.8,
+      "first_relevant_rank": 2,
+      "top_source_id": "sop_manual_review",
+      "expected_sources": [
+        "sop_phone_verification"
+      ],
+      "top_policy_ids": [
+        "sop_manual_review_08_01_30dd4739e8",
+        "sop_phone_verification_03_01_a3302ad1ea",
+        "sop_phone_verification_07_01_893b59986f"
+      ]
+    },
+    {
+      "query": "房产、车辆、存款和担保人材料能不能替代第一还款来源？",
+      "latency_ms": 6519.76,
+      "first_relevant_rank": 1,
+      "top_source_id": "sop_asset_collateral",
+      "expected_sources": [
+        "reg_fixed_asset_loan_2024",
+        "sop_asset_collateral"
+      ],
+      "top_policy_ids": [
+        "sop_asset_collateral_06_01_db9c147fcf",
+        "sop_material_checklist_07_01_329753408b",
+        "reg_fixed_asset_loan_2024_02_01_f2ba9ed921"
+      ]
+    },
+    {
+      "query": "RAG 知识库怎么区分公开监管、合成 SOP 和内部制度，如何管理版本？",
+      "latency_ms": 6360.15,
+      "first_relevant_rank": 1,
+      "top_source_id": "sop_rag_governance",
+      "expected_sources": [
+        "sop_rag_governance"
+      ],
+      "top_policy_ids": [
+        "sop_rag_governance_02_01_94a5205ad2",
+        "sop_rag_governance_06_01_c9bcb90ec5",
+        "sop_rag_governance_01_01_1cae553cd4"
+      ]
+    },
+    {
+      "query": "消费金融贷款用途不能流向投资或不合理用途，这类要求来自哪里？",
+      "latency_ms": 6641.64,
+      "first_relevant_rank": 1,
+      "top_source_id": "reg_consumer_finance_company_2024",
+      "expected_sources": [
+        "reg_consumer_finance_company_2024",
+        "sop_purpose_review"
+      ],
+      "top_policy_ids": [
+        "reg_consumer_finance_company_2024_01_01_300fe97c71",
+        "sop_purpose_review_08_01_c890f585a4",
+        "sop_purpose_review_03_01_87ca18a4d2"
+      ]
+    }
+  ]
+}
