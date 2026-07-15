@@ -33,6 +33,15 @@ def test_import_case_payload_normalizes_upstream_case(tmp_path):
     statement = next(doc for doc in case["documents"] if doc["document_type"] == "bank_statement")
     assert statement["transactions"][0]["direction"] == "in"
     assert statement["transactions"][0]["amount"] == 12000
+    application = next(doc for doc in case["documents"] if doc["document_type"] == "loan_application")
+    income = next(doc for doc in case["documents"] if doc["document_type"] == "income_proof")
+    assert application["fields"]["applicant_name"].startswith("[PERSON_")
+    assert application["fields"]["applicant_name"] == income["fields"]["person_name"]
+    assert statement["transactions"][0]["counterparty"].startswith("[ENTITY_")
+    assert all("raw_text" not in document and "source_file" not in document for document in case["documents"])
+    assert all(document["source_document_ref"].startswith("review:doc_") for document in case["documents"])
+    assert result["schema_version"] == "credit_review_case_v2"
+    assert "导入客户" not in json.dumps(case, ensure_ascii=False)
 
 
 def test_import_case_files_supports_csv_and_json(tmp_path):
@@ -56,6 +65,8 @@ def test_import_case_files_supports_csv_and_json(tmp_path):
     assert result["case_id"] == "file_import_001"
     assert result["document_count"] == 4
     assert result["case"]["metadata"]["source_system"] == "file_adapter"
+    assert "statement.csv" not in json.dumps(result["case"], ensure_ascii=False)
+    assert all("source_file" not in document for document in result["case"]["documents"])
 
 
 def test_build_supplemented_case_creates_new_case_id():
@@ -77,4 +88,3 @@ def test_build_supplemented_case_creates_new_case_id():
     assert supplemented["metadata"]["source_case_id"] == "case_base"
     assert supplemented["metadata"]["supplement_count"] == 1
     assert supplemented["documents"][-1]["source_stage"] == "supplement"
-

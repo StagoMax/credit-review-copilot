@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from typing import Any
@@ -8,7 +9,27 @@ from review_harness.guardrails import AUTO_DECISION_TERMS
 from review_harness.models import ReviewState
 
 from .llm_client import OpenAICompatibleClient, load_llm_config
+from .privacy import deidentify_llm_context, find_llm_pii_leaks
 from .serialization import to_plain
+
+
+def _block_unsafe_llm_egress(metadata: dict[str, Any], context: dict[str, Any]) -> bool:
+    violations = find_llm_pii_leaks(context)
+    if not violations:
+        return False
+    metadata["egress_blocked"] = True
+    metadata["egress_violations"] = violations
+    metadata["fallback_reason"] = "LLM request blocked by PII egress guard."
+    return True
+
+
+def _record_llm_response_metadata(metadata: dict[str, Any], response: str) -> None:
+    metadata["response_chars"] = len(response)
+    metadata["response_sha256"] = hashlib.sha256(response.encode("utf-8")).hexdigest()
+
+
+def _safe_llm_failure(exc: Exception) -> str:
+    return f"LLM request failed: {type(exc).__name__}"
 
 
 def generate_risk_analysis_with_llm(state: ReviewState) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -25,6 +46,8 @@ def generate_risk_analysis_with_llm(state: ReviewState) -> tuple[list[dict[str, 
         return [], metadata
 
     context = build_risk_analysis_context(state)
+    if _block_unsafe_llm_egress(metadata, context):
+        return [], metadata
     context_json = json.dumps(context, ensure_ascii=False, separators=(",", ":"))
     metadata["prompt_context_chars"] = len(context_json)
     messages = [
@@ -61,22 +84,22 @@ def generate_risk_analysis_with_llm(state: ReviewState) -> tuple[list[dict[str, 
         raw_response = OpenAICompatibleClient(config).chat(messages, json_mode=True)
         parsed = _loads_json_object(raw_response)
     except Exception as exc:  # pragma: no cover - integration fallback behavior
-        metadata["fallback_reason"] = str(exc)
+        metadata["fallback_reason"] = _safe_llm_failure(exc)
         if raw_response:
-            metadata["raw_response_preview"] = _truncate(raw_response, 600)
+            _record_llm_response_metadata(metadata, raw_response)
         return [], metadata
 
     risk_cards = parsed.get("risk_cards") if isinstance(parsed, dict) else None
     if not isinstance(risk_cards, list):
         metadata["fallback_reason"] = "LLM risk response missing risk_cards list."
-        metadata["raw_response_preview"] = _truncate(raw_response, 600)
+        _record_llm_response_metadata(metadata, raw_response)
         return [], metadata
 
     metadata["used"] = True
     metadata["fallback_used"] = False
     metadata["fallback_reason"] = None
     metadata["candidate_count"] = len(risk_cards)
-    metadata["raw_response_preview"] = _truncate(raw_response, 600)
+    _record_llm_response_metadata(metadata, raw_response)
     return [item for item in risk_cards if isinstance(item, dict)], metadata
 
 
@@ -95,6 +118,8 @@ def generate_evidence_critic_with_llm(state: ReviewState) -> tuple[list[dict[str
         return fallback_reviews, metadata
 
     context = build_evidence_critic_context(state)
+    if _block_unsafe_llm_egress(metadata, context):
+        return fallback_reviews, metadata
     context_json = json.dumps(context, ensure_ascii=False, separators=(",", ":"))
     metadata["prompt_context_chars"] = len(context_json)
     messages = [
@@ -126,15 +151,15 @@ def generate_evidence_critic_with_llm(state: ReviewState) -> tuple[list[dict[str
         raw_response = OpenAICompatibleClient(config).chat(messages, json_mode=True)
         parsed = _loads_json_object(raw_response)
     except Exception as exc:  # pragma: no cover - integration fallback behavior
-        metadata["fallback_reason"] = str(exc)
+        metadata["fallback_reason"] = _safe_llm_failure(exc)
         if raw_response:
-            metadata["raw_response_preview"] = _truncate(raw_response, 600)
+            _record_llm_response_metadata(metadata, raw_response)
         return fallback_reviews, metadata
 
     reviews = parsed.get("reviews") if isinstance(parsed, dict) else None
     if not isinstance(reviews, list):
         metadata["fallback_reason"] = "LLM critic response missing reviews list."
-        metadata["raw_response_preview"] = _truncate(raw_response, 600)
+        _record_llm_response_metadata(metadata, raw_response)
         return fallback_reviews, metadata
 
     normalized_reviews, validation_summary = _normalize_critic_reviews(state, reviews, fallback_reviews)
@@ -143,7 +168,7 @@ def generate_evidence_critic_with_llm(state: ReviewState) -> tuple[list[dict[str
     metadata["fallback_reason"] = None
     metadata["review_count"] = len(normalized_reviews)
     metadata["validation_summary"] = validation_summary
-    metadata["raw_response_preview"] = _truncate(raw_response, 600)
+    _record_llm_response_metadata(metadata, raw_response)
     return normalized_reviews, metadata
 
 
@@ -160,6 +185,8 @@ def generate_report_with_llm(state: ReviewState, fallback_report: str) -> tuple[
         return fallback_report, metadata
 
     context = build_report_context(state, compact=True)
+    if _block_unsafe_llm_egress(metadata, context):
+        return fallback_report, metadata
     metadata["context_summary"] = {
         "risk_count": len(context["risk_cards"]),
         "policy_count": len(context["policy_refs"]),
@@ -193,7 +220,7 @@ def generate_report_with_llm(state: ReviewState, fallback_report: str) -> tuple[
     try:
         report = OpenAICompatibleClient(config).chat(messages)
     except Exception as exc:  # pragma: no cover - covered by integration fallback behavior
-        metadata["fallback_reason"] = str(exc)
+        metadata["fallback_reason"] = _safe_llm_failure(exc)
         return fallback_report, metadata
 
     forbidden_hits = [term for term in AUTO_DECISION_TERMS if term in report]
@@ -205,7 +232,7 @@ def generate_report_with_llm(state: ReviewState, fallback_report: str) -> tuple[
     metadata["used"] = True
     metadata["fallback_used"] = False
     metadata["fallback_reason"] = None
-    metadata["output_chars"] = len(report)
+    _record_llm_response_metadata(metadata, report)
     return report, metadata
 
 
@@ -334,7 +361,7 @@ def build_risk_analysis_context(state: ReviewState) -> dict[str, Any]:
             }
         )
 
-    return {
+    context = {
         "case": {
             "run_id": state.run_id,
             "case_id": state.case_id,
@@ -373,6 +400,7 @@ def build_risk_analysis_context(state: ReviewState) -> dict[str, Any]:
             "不要输出自动审批或拒绝建议。",
         ],
     }
+    return deidentify_llm_context(context, case_id=state.case_id)
 
 
 def build_report_context(state: ReviewState, *, compact: bool = False) -> dict[str, Any]:
@@ -429,7 +457,7 @@ def build_report_context(state: ReviewState, *, compact: bool = False) -> dict[s
             }
         )
 
-    return {
+    context = {
         "case": {
             "run_id": state.run_id,
             "case_id": state.case_id,
@@ -471,6 +499,7 @@ def build_report_context(state: ReviewState, *, compact: bool = False) -> dict[s
             "不得生成无 evidence_id 支撑的新风险事实。",
         ],
     }
+    return deidentify_llm_context(context, case_id=state.case_id)
 
 
 def _truncate(text: str, limit: int) -> str:

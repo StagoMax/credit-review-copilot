@@ -3094,18 +3094,27 @@ LIMIT 8`;
       const human = report.modes?.human_baseline || {};
       const copilot = report.modes?.copilot_assisted || {};
       const comparison = report.comparison || {};
+      const ragTopk = report.rag_topk || {};
+      const repair = report.failure_repair || {};
       const rows = report.case_rows || [];
       return `
         <div class="detail-block">
           <h3>POC 对比结论</h3>
           <div class="fact-grid">
+            ${kv('对比案例', `${report.case_count || 0} 个`)}
             ${kv('观测样本', `${report.observation_count || 0} 条`)}
             ${kv('样例/人工录入', `${report.sample_observation_count || 0}/${report.manual_observation_count || 0}`)}
             ${kv('平均节省时间', comparison.time_saved_seconds === null || comparison.time_saved_seconds === undefined ? '-' : `${Math.round(comparison.time_saved_seconds)} 秒`)}
             ${kv('节省比例', formatPercent(comparison.time_saved_rate))}
             ${kv('速度倍数', comparison.speedup ? `${comparison.speedup.toFixed(2)}x` : '-')}
+            ${kv('报告生成节省', comparison.report_generation_saved_seconds === null || comparison.report_generation_saved_seconds === undefined ? '-' : `${Math.round(comparison.report_generation_saved_seconds)} 秒`)}
+            ${kv('报告生成提速', comparison.report_generation_speedup ? `${comparison.report_generation_speedup.toFixed(2)}x` : '-')}
             ${kv('Recall 提升', signedScore(comparison.recall_lift))}
             ${kv('证据正确率提升', signedScore(comparison.evidence_accuracy_lift))}
+            ${kv('人审采纳率', formatPercent(comparison.copilot_acceptance_rate))}
+            ${kv('RAG Recall@3', formatScore(ragTopk.recall_at_3))}
+            ${kv('RAG MRR', formatScore(ragTopk.mrr))}
+            ${kv('失败修复', `${repair.repaired_case_count || 0}/${repair.failure_case_count || 0}`)}
             ${kv('报告修改率下降', signedScore(comparison.report_edit_reduction))}
           </div>
           <p class="muted">${escapeHtml(report.note || '')}</p>
@@ -3115,6 +3124,20 @@ LIMIT 8`;
           <div class="summary-grid">
             ${renderPocModeCard('人工基线', human)}
             ${renderPocModeCard('Copilot 辅助', copilot)}
+          </div>
+        </div>
+        <div class="detail-block">
+          <h3>失败案例修复前后</h3>
+          <div class="fact-grid">
+            ${kv('修复前 Recall', formatScore(repair.before?.recall))}
+            ${kv('修复后 Recall', formatScore(repair.after?.recall))}
+            ${kv('Recall 提升', signedScore(repair.lift?.recall))}
+            ${kv('证据准确率提升', signedScore(repair.lift?.evidence_accuracy))}
+            ${kv('RAG Recall@3 提升', signedScore(repair.lift?.rag_recall_at_3))}
+            ${kv('Guardrail 失败减少', signedScore(repair.lift?.guardrail_failure_reduction))}
+          </div>
+          <div class="item-list">
+            ${(repair.rows || []).length ? repair.rows.map(renderFailureRepairRow).join('') : '<div class="empty">暂无失败修复记录。</div>'}
           </div>
         </div>
         <div class="detail-block">
@@ -3135,7 +3158,11 @@ LIMIT 8`;
           </div>
           <div class="lookup-row">
             <input id="pocElapsed" type="number" min="0" value="300" placeholder="耗时秒数">
+            <input id="pocReportSeconds" type="number" min="0" value="90" placeholder="报告生成秒数">
+          </div>
+          <div class="lookup-row">
             <input id="pocDetected" value="income_consistency,cashflow_anomaly" placeholder="识别风险类别，逗号分隔">
+            <input id="pocAcceptance" value="2/2" placeholder="采纳风险数/风险总数">
           </div>
           <div class="lookup-row">
             <input id="pocEvidenceCorrect" type="number" min="0" value="2" placeholder="证据正确数">
@@ -3165,6 +3192,8 @@ LIMIT 8`;
             · P ${escapeHtml(formatScore(data.avg_precision))}
             · R ${escapeHtml(formatScore(data.avg_recall))}
             · 证据 ${escapeHtml(formatScore(data.avg_evidence_accuracy))}
+            · 报告 ${escapeHtml(data.avg_report_generation_seconds ? formatElapsed(Math.round(data.avg_report_generation_seconds)) : '-')}
+            ${data.avg_acceptance_rate !== null && data.avg_acceptance_rate !== undefined ? ` · 采纳 ${escapeHtml(formatPercent(data.avg_acceptance_rate))}` : ''}
           </small>
         </div>
       `;
@@ -3193,8 +3222,25 @@ LIMIT 8`;
             P ${escapeHtml(formatScore(item.precision))}
             · R ${escapeHtml(formatScore(item.recall))}
             · 证据 ${escapeHtml(formatScore(item.evidence_accuracy))}
+            · 报告 ${escapeHtml(item.report_generation_seconds ? formatElapsed(Math.round(item.report_generation_seconds)) : '-')}
+            ${item.acceptance_rate !== null && item.acceptance_rate !== undefined ? ` · 采纳 ${escapeHtml(formatPercent(item.acceptance_rate))}` : ''}
             ${item.false_negative?.length ? ` · 漏 ${escapeHtml(item.false_negative.length)}` : ''}
           </small>
+        </div>
+      `;
+    }
+
+    function renderFailureRepairRow(item) {
+      return `
+        <div class="task-row">
+          <strong>${escapeHtml(item.case_id || item.failure_id)} · ${escapeHtml(item.failure_type || '-')}</strong>
+          <div class="tag-line">
+            ${renderStatusTag(item.repair_status === 'fixed' ? '已修复' : item.repair_status || '待处理', item.repair_status === 'fixed' ? 'ok' : 'warn')}
+            ${renderStatusTag(`前 R ${formatScore(item.before_metrics?.recall)}`, 'muted')}
+            ${renderStatusTag(`后 R ${formatScore(item.after_metrics?.recall)}`, 'ok')}
+            ${renderStatusTag(`证据 ${formatScore(item.after_metrics?.evidence_accuracy)}`, 'muted')}
+          </div>
+          <p>${escapeHtml(item.fix_summary || '-')}</p>
         </div>
       `;
     }
@@ -3222,10 +3268,13 @@ LIMIT 8`;
         mode: $('pocMode').value,
         reviewer: $('pocReviewer').value || 'demo_reviewer',
         elapsed_seconds: Number($('pocElapsed').value || 0),
+        report_generation_seconds: Number($('pocReportSeconds').value || 0),
         detected_categories: detected,
         evidence_correct_count: Number($('pocEvidenceCorrect').value || 0),
         evidence_total_count: Number($('pocEvidenceTotal').value || 0),
         report_edit_ratio: Number($('pocEditRatio').value || 0),
+        accepted_risk_count: acceptanceCounts().accepted,
+        total_risk_count: acceptanceCounts().total,
         note: $('pocNote').value || '',
       };
       $('pocSubmitResult').innerHTML = '<div class="loading">保存中...</div>';
@@ -3240,6 +3289,13 @@ LIMIT 8`;
       } catch (err) {
         $('pocSubmitResult').innerHTML = `<div class="empty">保存失败：${escapeHtml(err.message)}</div>`;
       }
+    }
+
+    function acceptanceCounts() {
+      const raw = $('pocAcceptance')?.value || '';
+      const match = raw.match(/(\d+)\s*\/\s*(\d+)/);
+      if (!match) return { accepted: 0, total: 0 };
+      return { accepted: Number(match[1]), total: Number(match[2]) };
     }
 
     async function renderAuditDetail() {

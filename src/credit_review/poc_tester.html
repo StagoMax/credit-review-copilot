@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>POC 人审对比测试</title>
+<style>
+:root {
+  --bg: #f0f2f5; --panel: #fff; --line: #e2e6ec; --text: #1e293b;
+  --muted: #6b7a8f; --accent: #1d6df0; --accent-soft: #eef3fe;
+  --danger: #d0312d; --ok: #0f7b4a; --warn: #c48409;
+  font-family: -apple-system, "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+header { background: #0f172a; color: #fff; padding: 12px 24px; display: flex; align-items: center; gap: 20px; }
+header h1 { margin: 0; font-size: 18px; }
+header .sub { color: #94a3b8; font-size: 13px; }
+header button { margin-left: auto; background: #1d6df0; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.layout { display: grid; grid-template-columns: 260px 1fr; gap: 16px; padding: 16px; height: calc(100vh - 60px); }
+.case-list { background: var(--panel); border-radius: 10px; border: 1px solid var(--line); overflow-y: auto; }
+.case-list .title { padding: 12px 14px; border-bottom: 1px solid var(--line); font-weight: 650; font-size: 14px; }
+.case-item { padding: 10px 14px; border-bottom: 1px solid #f0f2f5; cursor: pointer; }
+.case-item:hover { background: #f8fafc; }
+.case-item.active { background: var(--accent-soft); border-left: 3px solid var(--accent); }
+.case-item .name { font-size: 13px; font-weight: 550; }
+.case-item .status { font-size: 11px; margin-top: 4px; }
+.case-item .cats { margin-top: 4px; }
+.tag { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; margin: 2px 2px 0 0; background: #eef2ff; color: #3730a3; }
+.tag.ok { background: #ecfdf3; color: #067647; }
+.tag.warn { background: #fffaeb; color: #b54708; }
+.tag.done { background: #e0f2fe; color: #0369a1; }
+
+.main-panel { background: var(--panel); border-radius: 10px; border: 1px solid var(--line); overflow-y: auto; padding: 20px; }
+.steps { display: flex; gap: 8px; margin-bottom: 20px; }
+.step { flex: 1; padding: 8px 12px; border-radius: 6px; background: #f8fafc; border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.step.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 550; }
+.step.done { background: #ecfdf3; border-color: #067647; color: #067647; }
+.step .num { display: inline-block; width: 18px; height: 18px; border-radius: 50%; text-align: center; line-height: 18px; font-size: 11px; margin-right: 6px; background: #e2e6ec; color: var(--muted); }
+.step.active .num { background: var(--accent); color: #fff; }
+.step.done .num { background: #067647; color: #fff; }
+
+.section { margin-bottom: 20px; }
+.section h3 { font-size: 15px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+mat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+mat-card { background: #f8fafc; border-radius: 8px; padding: 12px; border: 1px solid var(--line); }
+mat-card .label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+mat-card .value { font-size: 14px; font-weight: 550; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font-size: 11px; color: var(--muted); font-weight: 550; background: #f8fafc; }
+tr:hover { background: #f8fafc; }
+.timer { font-size: 36px; font-weight: 700; font-family: "Courier New", monospace; text-align: center; padding: 16px; }
+.timer-controls { text-align: center; margin: 8px 0; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 8px 18px; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { filter: brightness(0.97); }
+.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+.btn.sm { padding: 4px 12px; font-size: 12px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.form-row { margin: 10px 0; }
+.form-row label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.form-row input, .form-row select, .form-row textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; font-family: inherit; }
+.form-row textarea { min-height: 60px; resize: vertical; }
+.form-row .hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.check-group { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.check-group label { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; cursor: pointer; }
+.check-group label.checked { background: var(--accent-soft); border-color: var(--accent); }
+
+.comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.metric-card { text-align: center; padding: 16px; border-radius: 8px; border: 1px solid var(--line); }
+.metric-card .val { font-size: 28px; font-weight: 700; }
+.metric-card .lbl { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.metric-card .delta { font-size: 13px; margin-top: 4px; }
+.delta.up { color: var(--ok); }
+.delta.down { color: var(--danger); }
+
+.status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.status-dot.gray { background: #cbd5e1; }
+.status-dot.blue { background: var(--accent); }
+.status-dot.green { background: var(--ok); }
+
+.system-output { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 10px 0; }
+.system-output .risk-item { border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin: 8px 0; background: #fff; }
+.system-output .risk-item h4 { margin: 0 0 6px; font-size: 14px; }
+.system-output .evi { font-size: 12px; background: #f1f5f9; padding: 6px; border-radius: 4px; margin: 4px 0; }
+
+.hidden { display: none !important; }
+.flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mt8 { margin-top: 8px; }
+.mb8 { margin-bottom: 8px; }
+.w-full { width: 100%; }
+.text-center { text-align: center; }
+.text-muted { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>POC 人审对比测试</h1>
+  <span class="sub">人工 baseline vs Copilot 辅助 · 单人模式</span>
+  <button onclick="showReport()">📊 查看对比报告</button>
+</header>
+
+<div class="layout">
+  <!-- LEFT: Case List -->
+  <div class="case-list">
+    <div class="title">案件列表 <span id="caseCount" class="text-muted"></span></div>
+    <div id="caseList"></div>
+  </div>
+
+  <!-- RIGHT: Main Panel -->
+  <div class="main-panel" id="mainPanel">
+    <div class="text-center text-muted" style="padding:40px">
+      <p style="font-size:20px;font-weight:600;color:var(--text)">选择一个案件开始测试</p>
+      <p>每个案件你将完成：<br/>
+      ① 手动审阅材料 → ② 运行 Copilot → ③ 对比录入 → 查看对比报告</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ───
+let cases = [];
+let selectedCase = null;
+let manualTimer = null;
+let manualSeconds = 0;
+let timerRunning = false;
+let manualData = null;
+let copilotData = null;
+const ALL_CATEGORIES = [
+  "income_consistency", "cashflow_anomaly", "credit_pressure",
+  "purpose_mismatch", "external_verification_mismatch", "document_quality",
+  "fraud_risk", "repayment_ability", "collateral_risk", "other"
+];
+
+// ─── Init ───
+async function init() {
+  await loadCases();
+  renderCaseList();
+}
+
+async function loadCases() {
+  const res = await fetch('/cases');
+  cases = await res.json();
+  document.getElementById('caseCount').textContent = `(${cases.length})`;
+}
+
+function renderCaseList() {
+  const el = document.getElementById('caseList');
+  const statuses = getStatusMap();
+  el.innerHTML = cases.map(c => {
+    const s = statuses[c.case_id] || {};
+    const statusClass = s.human ? 'done' : '';
+    const copilotClass = s.copilot ? 'done' : '';
+    return `<div class="case-item ${selectedCase?.case_id === c.case_id ? 'active' : ''}" onclick="selectCase('${c.case_id}')">
+      <div class="name">${c.case_id}</div>
+      <div class="cats">${(c.expected_categories||[]).map(x => `<span class="tag">${x}</span>`).join('')||'<span class="tag ok">normal</span>'}</div>
+      <div class="status">
+        <span class="status-dot ${s.human ? 'green' : 'gray'}"></span>人工
+        <span class="status-dot ${s.copilot ? 'green' : 'gray'}"></span>Copilot
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function getStatusMap() {
+  const key = 'poc_tester_status';
+  try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch { return {}; }
+}
+
+function setStatus(caseId, field) {
+  const key = 'poc_tester_status';
+  const map = getStatusMap();
+  map[caseId] = map[caseId] || {};
+  map[caseId][field] = true;
+  localStorage.setItem(key, JSON.stringify(map));
+}
+
+// ─── Case Selection ───
+async function selectCase(caseId) {
+  selectedCase = cases.find(c => c.case_id === caseId);
+  if (!selectedCase) return;
+  const res = await fetch(`/cases/${caseId}`);
+  const caseData = await res.json();
+  selectedCase._data = caseData;
+  manualData = null;
+  copilotData = null;
+  resetTimer();
+  renderCaseList();
+  renderMain();
+}
+
+function renderMain() {
+  if (!selectedCase) return;
+  const s = getStatusMap()[selectedCase.case_id] || {};
+  const steps = ['manual','copilot','compare','report'];
+  const stepLabels = ['① 人工审阅','② Copilot 审核','③ 对比录入','④ 完成'];
+  const stepActive = s.human ? (s.copilot ? 2 : 1) : 0;
+
+  const el = document.getElementById('mainPanel');
+  el.innerHTML = `
+    <div class="steps">${steps.map((k,i) => `<div class="step ${i === stepActive ? 'active' : ''} ${s[k] ? 'done' : ''}">
+      <span class="num">${i+1}</span>${stepLabels[i]}
+    </div>`).join('')}</div>
+
+    <div class="section">
+      <h3>${selectedCase.case_id}：案例材料</h3>
+      ${renderMaterials(selectedCase._data)}
+    </div>
+
+    <div class="section" id="step1">
+      <h3>① 人工审阅</h3>
+      ${s.human ? renderManualDone() : renderManualForm()}
+    </div>
+
+    <div id="step2" class="section ${!s.human ? 'hidden' : ''}">
+      <h3>② Copilot 审核</h3>
+      ${s.copilot ? renderCopilotDone() : renderCopilotForm()}
+    </div>
+
+    <div id="step3" class="section ${!s.copilot ? 'hidden' : ''}">
+      <h3>③ 对比录入</h3>
+      ${renderComparisonForm()}
+    </div>
+
+    <div id="step4" class="section ${!(getStatusMap()[selectedCase.case_id]?.complete) ? 'hidden' : ''}">
+      <h3>④ 结果</h3>
+      <div class="text-center">
+        <p class="text-muted">✅ 该案件已完成人审对比测试</p>
+        <button class="btn primary" onclick="showReport()">📊 查看整体对比报告</button>
+      </div>
+    </div>
+  `;
+}
+
+// ─── Render Materials ───
+function renderMaterials(caseData) {
+  const docs = caseData.documents || [];
+  const gt = caseData.ground_truth || {};
+  let html = `<div class="text-muted mb8">预期风险：${(gt.expected_categories||[]).map(x => `<span class="tag">${x}</span>`).join('')||'<span class="tag ok">无风险</span>'}</div>`;
+  for (const doc of docs) {
+    html += `<mat-card><div class="label">${doc.document_id} · ${doc.document_type}</div>`;
+    if (doc.fields) {
+      html += '<mat-grid>';
+      for (const [k, v] of Object.entries(doc.fields)) {
+        html += `<mat-card><div class="label">${k}</div><div class="value">${v ?? '-'}</div></mat-card>`;
+      }
+      html += '</mat-grid>';
+    }
+    if (doc.transactions) {
+      html += `<table><tr><th>日期</th><th>摘要</th><th>交易对手</th><th>方向</th><th>金额</th><th>余额</th></tr>`;
+      for (const t of doc.transactions) {
+        html += `<tr><td>${t.date}</td><td>${t.summary}</td><td>${t.counterparty}</td><td>${t.direction === 'in' ? '⬆️入' : '⬇️出'}</td><td>${t.amount?.toLocaleString()}</td><td>${t.balance?.toLocaleString()}</td></tr>`;
+      }
+      html += `</table>`;
+    }
+    if (doc.checks) {
+      html += `<table><tr><th>检查项</th><th>系统</th><th>状态</th><th>结论</th></tr>`;
+      for (const c of doc.checks) {
+        html += `<tr><td>${c.check_id}</td><td>${c.system}</td><td><span class="tag ${c.status === 'pass' ? 'ok' : 'warn'}">${c.status}</span></td><td>${c.conclusion}</td></tr>`;
+      }
+      html += `</table>`;
+    }
+    html += `</mat-card>`;
+  }
+  return html;
+}
+
+// ─── Timer ───
+function resetTimer() { manualSeconds = 0; timerRunning = false; if (manualTimer) { clearInterval(manualTimer); manualTimer = null; } }
+
+function startTimer() {
+  if (timerRunning) return;
+  timerRunning = true;
+  manualTimer = setInterval(() => { manualSeconds++; updateTimerDisplay(); }, 1000);
+  updateTimerDisplay();
+}
+
+function stopTimer() {
+  timerRunning = false;
+  if (manualTimer) { clearInterval(manualTimer); manualTimer = null; }
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timerDisplay');
+  if (el) el.textContent = formatTime(manualSeconds);
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+// ─── Step 1: Manual Review ───
+function renderManualForm() {
+  return `
+    <div class="text-center">
+      <div class="timer" id="timerDisplay">00:00</div>
+      <div class="timer-controls">
+        <button class="btn primary" id="timerStartBtn" onclick="startTimer()">▶ 开始审阅</button>
+        <button class="btn danger" id="timerStopBtn" onclick="stopTimer()" style="display:none">⏹ 停止计时</button>
+      </div>
+    </div>
+    <div id="manualForm" class="hidden">
+      <div class="form-row">
+        <label>你发现了哪些风险？</label>
+        <div class="check-group" id="manualCategories"></div>
+      </div>
+      <div class="form-row">
+        <label>你引用了多少条证据？</label>
+        <input type="number" id="manualEvidenceTotal" value="0" min="0" />
+        <div class="hint">你在手动报告中引用了几处具体材料内容？</div>
+      </div>
+      <div class="form-row">
+        <label>其中正确的证据引用数</label>
+        <input type="number" id="manualEvidenceCorrect" value="0" min="0" />
+      </div>
+      <div class="form-row">
+        <label>报告生成耗时（秒，估算撰写报告花了多少时间）</label>
+        <input type="number" id="manualReportGen" value="0" min="0" />
+        <div class="hint">建议：总耗时中减去阅读材料的时间，估算报告撰写耗时</div>
+      </div>
+      <div class="form-row">
+        <label>备注</label>
+        <textarea id="manualNote" placeholder="记录你审阅时的主要发现和难点..."></textarea>
+      </div>
+      <button class="btn ok" onclick="submitManual()">✅ 录入人工观测</button>
+    </div>
+  `;
+}
+
+function renderManualDone() {
+  return `<div class="text-center"><p class="text-muted">✅ 人工观测已录入（${formatTime(manualSeconds)}）</p></div>`;
+}
+
+// Timer button swap
+document.addEventListener('click', function(e) {
+  if (e.target.id === 'timerStartBtn' || e.target.closest('#timerStartBtn')) {
+    setTimeout(() => {
+      document.getElementById('timerStartBtn').style.display = 'none';
+      const stopBtn = document.getElementById('timerStopBtn');
+      if (stopBtn) stopBtn.style.display = 'inline-flex';
+      setTimeout(() => {
+        const form = document.getElementById('manualForm');
+        if (form) {
+          form.classList.remove('hidden');
+          // populate categories
+          const catEl = document.getElementById('manualCategories');
+          if (catEl && catEl.children.length === 0) {
+            const expected = (selectedCase?._data?.ground_truth?.expected_categories || []);
+            const all = [...new Set([...ALL_CATEGORIES, ...expected])];
+            catEl.innerHTML = all.map(c => `<label><input type="checkbox" value="${c}" /> ${c}</label>`).join('');
+          }
+        }
+      }, 100);
+    }, 100);
+  }
+  if (e.target.id === 'timerStopBtn' || e.target.closest('#timerStopBtn')) {
+    stopTimer();
+    document.getElementById('timerStartBtn').style.display = 'inline-flex';
+    e.target.style.display = 'none';
+  }
+});
+
+async function submitManual() {
+  const cats = [...document.querySelectorAll('#manualCategories input:checked')].map(el => el.value);
+  const evidenceCorrect = parseInt(document.getElementById('manualEvidenceCorrect').value) || 0;
+  const evidenceTotal = parseInt(document.getElementById('manualEvidenceTotal').value) || 0;
+  const reportGen = parseInt(document.getElementById('manualReportGen').value) || 0;
+  const note = document.getElementById('manualNote').value;
+
+  // total elapsed = manualSeconds, report gen = a portion
+  const payload = {
+    case_id: selectedCase.case_id,
+    mode: 'human_baseline',
+    reviewer: 'poc_tester',
+    elapsed_seconds: manualSeconds,
+    report_generation_seconds: reportGen,
+    detected_categories: cats,
+    evidence_correct_count: evidenceCorrect,
+    evidence_total_count: evidenceTotal,
+    report_edit_ratio: 0,
+    accepted_risk_count: 0,
+    total_risk_count: 0,
+    note: note || '人工 baseline 观测',
+    source: 'poc_tester',
+  };
+
+  try {
+    const res = await fetch('/poc-eval/observations', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (res.ok) {
+      setStatus(selectedCase.case_id, 'human');
+      renderMain();
+    } else {
+      alert('录入失败：' + (data.detail || JSON.stringify(data)));
+    }
+  } catch(e) {
+    alert('请求失败：' + e.message);
+  }
+}
+
+// ─── Step 2: Copilot ───
+function renderCopilotForm() {
+  return `
+    <p class="text-muted">点击运行 Copilot 审核，系统将自动分析该案件材料并生成风险卡片和报告。</p>
+    <button class="btn primary" onclick="runCopilot()">🚀 运行 Copilot 审核</button>
+    <div id="copilotRunning" class="hidden text-center" style="padding:20px"><span class="text-muted">⏳ 审核中...</span></div>
+    <div id="copilotResult" class="hidden"></div>
+    <div id="copilotForm" class="hidden">
+      <button class="btn ok" onclick="submitCopilot()">✅ 录入 Copilot 观测</button>
+    </div>
+  `;
+}
+
+function renderCopilotDone() {
+  return `<div class="text-center"><p class="text-muted">✅ Copilot 观测已录入</p></div>`;
+}
+
+async function runCopilot() {
+  document.getElementById('copilotRunning').classList.remove('hidden');
+  try {
+    const res = await fetch(`/runs/${selectedCase.case_id}`, { method: 'POST' });
+    copilotData = await res.json();
+    document.getElementById('copilotRunning').classList.add('hidden');
+
+    // Show results
+    const resultEl = document.getElementById('copilotResult');
+    resultEl.classList.remove('hidden');
+    let html = '<div class="system-output">';
+    // risks
+    const risks = copilotData.risk_candidates || [];
+    const eviMap = Object.fromEntries((copilotData.evidence_spans||[]).map(e => [e.evidence_id, e]));
+    html += '<strong>风险卡片</strong>';
+    if (risks.length) {
+      html += risks.map(r => `
+        <div class="risk-item">
+          <h4>${r.title}</h4>
+          <div class="text-muted">${r.category} · ${r.severity} · ${r.source}</div>
+          <p style="font-size:13px">${r.description}</p>
+          <div style="font-size:12px;color:var(--muted)">建议：${r.suggested_action}</div>
+          ${(r.evidence_ids||[]).map(id => {
+            const e = eviMap[id] || {};
+            return `<div class="evi">📎 ${id}: ${e.text_excerpt || '(no excerpt)'}</div>`;
+          }).join('')}
+          ${(r.policy_refs||[]).length ? `<div style="margin-top:4px;font-size:11px">📋 政策引用: ${r.policy_refs.join(', ')}</div>` : ''}
+        </div>
+      `).join('');
+    } else {
+      html += '<p class="text-muted">未识别到重大风险点。</p>';
+    }
+    // report draft
+    html += '</div>';
+    html += `<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">📄 报告草稿</summary>
+      <pre style="background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:12px;font-size:12px;white-space:pre-wrap;margin-top:8px">${(copilotData.report_draft || '(无报告)').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>
+    </details>`;
+    resultEl.innerHTML = html;
+
+    // Show copilot form
+    document.getElementById('copilotForm').classList.remove('hidden');
+  } catch(e) {
+    document.getElementById('copilotRunning').innerHTML = '<span class="text-muted" style="color:var(--danger)">❌ 运行失败：' + e.message + '</span>';
+  }
+}
+
+async function submitCopilot() {
+  if (!copilotData) return;
+  const risks = copilotData.risk_candidates || [];
+  const totalRisk = risks.length;
+
+  // Build the comparison form inline
+  const formHtml = `
+    <div class="form-row">
+      <label>你花了多少秒复核 Copilot 的输出并修改报告？</label>
+      <input type="number" id="copilotElapsed" value="${Math.round(manualSeconds * 0.3)}" min="0" />
+    </div>
+    <div class="form-row">
+      <label>Copilot 报告生成耗时应为系统自动记录，手动填写系统实际耗时（秒）</label>
+      <input type="number" id="copilotReportGen" value="120" min="0" />
+    </div>
+    <div class="form-row">
+      <label>报告修改率（0-1）：你需要修改多少比例的报告内容？</label>
+      <input type="number" id="copilotEditRatio" value="0.2" min="0" max="1" step="0.05" />
+      <div class="hint">0 = 完全不用改，1 = 全部重写。建议：大部分保留=0.1~0.3，一半修改=0.5</div>
+    </div>
+    <div class="form-row">
+      <label>验证每条证据引用是否正确</label>
+      <div id="evidenceCheck"></div>
+      <div class="flex mt8">
+        <span class="text-muted" style="font-size:12px">正确: <span id="eviCorrectCount">0</span> / <span id="eviTotalCount">0</span></span>
+      </div>
+    </div>
+    <div class="form-row">
+      <label>你采纳了哪些风险点？</label>
+      <div id="riskAcceptCheck"></div>
+      <div class="flex mt8">
+        <span class="text-muted" style="font-size:12px">采纳: <span id="accCount">0</span> / ${totalRisk}</span>
+      </div>
+    </div>
+    <div class="form-row">
+      <label>备注</label>
+      <textarea id="copilotNote" placeholder="Copilot 表现如何？漏了什么？误报了啥？"></textarea>
+    </div>
+    <button class="btn ok" onclick="submitCopilotFinal()">✅ 确认录入</button>
+  `;
+
+  const el = document.getElementById('copilotForm');
+  el.innerHTML = formHtml;
+
+  // Populate evidence check
+  const eviList = [];
+  for (const risk of risks) {
+    for (const eid of (risk.evidence_ids || [])) {
+      if (!eviList.find(x => x.id === eid)) eviList.push({ id: eid, text: (copilotData.evidence_spans||[]).find(e => e.evidence_id === eid)?.text_excerpt || '' });
+    }
+  }
+  const eviEl = document.getElementById('evidenceCheck');
+  if (eviList.length) {
+    eviEl.innerHTML = eviList.map(e => `<label style="display:flex;align-items:start;gap:8px;padding:6px;border:1px solid var(--line);border-radius:4px;margin:4px 0">
+      <input type="checkbox" class="evi-chk" data-id="${e.id}" onchange="updateEviCount()" checked />
+      <span style="font-size:12px"><strong>${e.id}</strong><br/>${(e.text||'(无摘录)').substring(0,80)}</span>
+    </label>`).join('');
+  } else {
+    eviEl.innerHTML = '<span class="text-muted">（无证据引用）</span>';
+  }
+  document.getElementById('eviTotalCount').textContent = eviList.length;
+  document.getElementById('eviCorrectCount').textContent = eviList.length;
+  updateEviCount();
+
+  // Populate risk acceptance
+  const accEl = document.getElementById('riskAcceptCheck');
+  accEl.innerHTML = risks.map(r => `<label style="display:flex;align-items:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:4px;margin:4px 0">
+    <input type="checkbox" class="risk-chk" onchange="updateAccCount(${totalRisk})" checked />
+    <span style="font-size:12px"><strong>${r.category}</strong>: ${r.title}</span>
+  </label>`).join('');
+  updateAccCount(totalRisk);
+}
+
+function updateEviCount() {
+  const total = document.querySelectorAll('.evi-chk').length;
+  const checked = document.querySelectorAll('.evi-chk:checked').length;
+  document.getElementById('eviTotalCount').textContent = total;
+  document.getElementById('eviCorrectCount').textContent = checked;
+}
+
+function updateAccCount(total) {
+  const checked = document.querySelectorAll('.risk-chk:checked').length;
+  document.getElementById('accCount').textContent = checked;
+}
+
+async function submitCopilotFinal() {
+  const elapsed = parseInt(document.getElementById('copilotElapsed').value) || 0;
+  const reportGen = parseInt(document.getElementById('copilotReportGen').value) || 0;
+  const editRatio = parseFloat(document.getElementById('copilotEditRatio').value) || 0;
+  const evidenceCorrect = parseInt(document.getElementById('eviCorrectCount').textContent) || 0;
+  const evidenceTotal = parseInt(document.getElementById('eviTotalCount').textContent) || 0;
+  const accepted = parseInt(document.getElementById('accCount').textContent) || 0;
+  const totalRisk = (copilotData.risk_candidates || []).length;
+  const note = document.getElementById('copilotNote').value;
+
+  const payload = {
+    case_id: selectedCase.case_id,
+    mode: 'copilot_assisted',
+    reviewer: 'poc_tester',
+    elapsed_seconds: elapsed,
+    report_generation_seconds: reportGen,
+    detected_categories: (copilotData.risk_candidates || []).map(r => r.category),
+    evidence_correct_count: evidenceCorrect,
+    evidence_total_count: evidenceTotal,
+    report_edit_ratio: editRatio,
+    accepted_risk_count: accepted,
+    total_risk_count: totalRisk,
+    note: note || 'Copilot 辅助观测',
+    source: 'poc_tester',
+  };
+
+  try {
+    const res = await fetch('/poc-eval/observations', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (res.ok) {
+      setStatus(selectedCase.case_id, 'copilot');
+      setStatus(selectedCase.case_id, 'complete');
+      renderMain();
+    } else {
+      alert('录入失败：' + (data.detail || JSON.stringify(data)));
+    }
+  } catch(e) {
+    alert('请求失败：' + e.message);
+  }
+}
+
+// ─── Comparison Form (step 3) ───
+function renderComparisonForm() {
+  return `<div class="text-center"><button class="btn primary" onclick="showReport()">📊 查看整体对比报告</button></div>`;
+}
+
+// ─── Report ───
+async function showReport() {
+  try {
+    const res = await fetch('/poc-eval/summary?include_sample=true');
+    const report = await res.json();
+    renderReportModal(report);
+  } catch(e) {
+    alert('获取报告失败：' + e.message);
+  }
+}
+
+function renderReportModal(report) {
+  const comparison = report.comparison || {};
+  const human = report.modes?.human_baseline || {};
+  const copilot = report.modes?.copilot_assisted || {};
+
+  // Count tester's own observations
+  const testerObs = (report.observations || []).filter(o => o.source === 'poc_tester');
+  const testerCaseCount = new Set(testerObs.map(o => o.case_id)).size;
+
+  const el = document.getElementById('mainPanel');
+  el.innerHTML = `
+    <div style="max-width:800px;margin:0 auto">
+      <h3>📊 POC 人审对比报告</h3>
+
+      <div class="text-muted mb8">总观测: ${report.observation_count} 条
+        | 案例: ${report.case_count} 个
+        ${testerCaseCount ? `| 你的实测: ${testerCaseCount} 个案例` : ''}
+      </div>
+
+      <div class="comparison-grid">
+        <div class="metric-card">
+          <div class="val">${human.avg_elapsed_seconds != null ? formatTimeShort(human.avg_elapsed_seconds) : '-'}</div>
+          <div class="lbl">人工平均耗时</div>
+        </div>
+        <div class="metric-card">
+          <div class="val">${copilot.avg_elapsed_seconds != null ? formatTimeShort(copilot.avg_elapsed_seconds) : '-'}</div>
+          <div class="lbl">Copilot 平均耗时</div>
+          ${comparison.time_saved_rate != null ? `<div class="delta up">节省 ${(comparison.time_saved_rate*100).toFixed(0)}%</div>` : ''}
+        </div>
+        <div class="metric-card">
+          <div class="val">${human.avg_report_generation_seconds != null ? formatTimeShort(human.avg_report_generation_seconds) : '-'}</div>
+          <div class="lbl">人工报告生成时间</div>
+        </div>
+        <div class="metric-card">
+          <div class="val">${copilot.avg_report_generation_seconds != null ? formatTimeShort(copilot.avg_report_generation_seconds) : '-'}</div>
+          <div class="lbl">Copilot 报告生成时间</div>
+          ${comparison.report_generation_speedup != null ? `<div class="delta up">快 ${comparison.report_generation_speedup.toFixed(1)}x</div>` : ''}
+        </div>
+        <div class="metric-card">
+          <div class="val">${human.avg_recall != null ? (human.avg_recall*100).toFixed(1)+'%' : '-'}</div>
+          <div class="lbl">人工 Recall</div>
+        </div>
+        <div class="metric-card">
+          <div class="val">${copilot.avg_recall != null ? (copilot.avg_recall*100).toFixed(1)+'%' : '-'}</div>
+          <div class="lbl">Copilot Recall</div>
+          ${comparison.recall_lift != null ? `<div class="delta up">+${(comparison.recall_lift*100).toFixed(1)}%</div>` : ''}
+        </div>
+        <div class="metric-card">
+          <div class="val">${human.avg_precision != null ? (human.avg_precision*100).toFixed(1)+'%' : '-'}</div>
+          <div class="lbl">人工 Precision</div>
+        </div>
+        <div class="metric-card">
+          <div class="val">${copilot.avg_precision != null ? (copilot.avg_precision*100).toFixed(1)+'%' : '-'}</div>
+          <div class="lbl">Copilot Precision</div>
+          ${comparison.precision_lift != null ? `<div class="delta up">+${(comparison.precision_lift*100).toFixed(1)}%</div>` : ''}
+        </div>
+        <div class="metric-card">
+          <div class="val">${human.avg_evidence_accuracy != null ? (human.avg_evidence_accuracy*100).toFixed(1)+'%' : '-'}</div>
+          <div class="lbl">人工证据准确率</div>
+        </div>
+        <div class="metric-card">
+          <div class="val">${copilot.avg_evidence_accuracy != null ? (copilot.avg_evidence_accuracy*100).toFixed(1)+'%' : '-'}</div>
+          <div class="lbl">Copilot 证据准确率</div>
+          ${comparison.evidence_accuracy_lift != null ? `<div class="delta up">+${(comparison.evidence_accuracy_lift*100).toFixed(1)}%</div>` : ''}
+        </div>
+        <div class="metric-card">
+          <div class="val">${human.avg_report_edit_ratio != null ? (human.avg_report_edit_ratio*100).toFixed(0)+'%' : '-'}</div>
+          <div class="lbl">人工报告修改率</div>
+        </div>
+        <div class="metric-card">
+          <div class="val">${copilot.avg_report_edit_ratio != null ? (copilot.avg_report_edit_ratio*100).toFixed(0)+'%' : '-'}</div>
+          <div class="lbl">Copilot 报告修改率</div>
+          ${comparison.report_edit_reduction != null ? `<div class="delta down">-${(comparison.report_edit_reduction*100).toFixed(0)}%</div>` : ''}
+        </div>
+      </div>
+
+      ${copilot.avg_acceptance_rate != null ? `
+      <div style="text-align:center;margin:16px 0">
+        <div class="metric-card" style="display:inline-block;min-width:200px">
+          <div class="val">${(copilot.avg_acceptance_rate*100).toFixed(0)}%</div>
+          <div class="lbl">Copilot 风险采纳率</div>
+        </div>
+      </div>` : ''}
+
+      ${report.rag_topk?.available ? `
+      <div style="margin:16px 0">
+        <h4>RAG 检索质量</h4>
+        <table>
+          <tr><th>指标</th><th>结构化信号</th><th>纯文本基线</th><th>提升</th></tr>
+          <tr><td>Recall@1</td><td>${report.rag_topk.recall_at_1 != null ? (report.rag_topk.recall_at_1*100).toFixed(1)+'%' : '-'}</td><td>-</td><td></td></tr>
+          <tr><td>Recall@3</td><td>${report.rag_topk.recall_at_3 != null ? (report.rag_topk.recall_at_3*100).toFixed(1)+'%' : '-'}</td><td>${report.rag_topk.baseline_recall_at_3 != null ? (report.rag_topk.baseline_recall_at_3*100).toFixed(1)+'%' : '-'}</td><td>${report.rag_topk.lift_recall_at_3 != null ? '+'+(report.rag_topk.lift_recall_at_3*100).toFixed(1)+'%' : ''}</td></tr>
+          <tr><td>MRR</td><td>${report.rag_topk.mrr != null ? (report.rag_topk.mrr*100).toFixed(1)+'%' : '-'}</td><td>${report.rag_topk.baseline_mrr != null ? (report.rag_topk.baseline_mrr*100).toFixed(1)+'%' : '-'}</td><td></td></tr>
+        </table>
+      </div>` : ''}
+
+      ${report.failure_repair?.failure_case_count ? `
+      <div style="margin:16px 0">
+        <h4>失败案例修复</h4>
+        <div class="text-muted mb8">${report.failure_repair.failure_case_count} 个失败案例，修复 ${report.failure_repair.repaired_case_count} 个</div>
+        <table>
+          <tr><th>指标</th><th>修复前</th><th>修复后</th><th>提升</th></tr>
+          ${Object.entries(report.failure_repair.lift || {}).map(([k,v]) => `
+            <tr><td>${k}</td><td>${report.failure_repair.before?.[k] != null ? (typeof report.failure_repair.before[k] === 'number' && report.failure_repair.before[k] <= 1 ? (report.failure_repair.before[k]*100).toFixed(1)+'%' : report.failure_repair.before[k]) : '-'}</td>
+            <td>${report.failure_repair.after?.[k] != null ? (typeof report.failure_repair.after[k] === 'number' && report.failure_repair.after[k] <= 1 ? (report.failure_repair.after[k]*100).toFixed(1)+'%' : report.failure_repair.after[k]) : '-'}</td>
+            <td>${v != null ? (v > 0 ? '+' : '') + (typeof v === 'number' && Math.abs(v) <= 1 ? (v*100).toFixed(1)+'%' : v) : '-'}</td></tr>
+          `).join('')}
+        </table>
+      </div>` : ''}
+
+      <div class="flex" style="justify-content:center;margin-top:16px">
+        <button class="btn" onclick="selectCase('${selectedCase?.case_id || ''}')">← 返回测试</button>
+        <button class="btn primary" onclick="viewRawReport()">📋 查看原始报告</button>
+      </div>
+      <div id="rawReport" class="hidden mt8"><pre style="background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:12px;font-size:11px;max-height:400px;overflow:auto">${JSON.stringify(report, null, 2)}</pre></div>
+    </div>
+  `;
+}
+
+function viewRawReport() {
+  const el = document.getElementById('rawReport');
+  if (el) el.classList.toggle('hidden');
+}
+
+function formatTimeShort(s) {
+  if (s >= 60) {
+    const m = Math.floor(s / 60);
+    const sec = Math.round(s % 60);
+    return `${m}分${sec}秒`;
+  }
+  return `${Math.round(s)}秒`;
+}
+
+init();
+</script>
+</body>
+</html>

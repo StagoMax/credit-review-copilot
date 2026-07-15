@@ -6,7 +6,7 @@
 
 ### 1. 进件系统导入适配器
 
-- 新增标准 case schema：`credit_review_case_v1`。
+- 新增标准 case schema：`credit_review_case_v2`，仅保留已去标识化审核事实和安全来源引用。
 - 支持标准 JSON、上游 case payload、ZIP、CSV 银行流水、TXT/MD 摘要导入。
 - Excel 和文本层 PDF 通过可选解析库接入；扫描件 OCR 不作为本项目主线。
 - 导入后的案件写入 `data/imported_cases/`，并进入工作台案件队列。

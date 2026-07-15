@@ -9,6 +9,8 @@ from uuid import uuid4
 CASE_DIR = Path("data/synthetic_cases")
 IMPORTED_CASE_DIR = Path("data/imported_cases")
 SAMPLE_OBSERVATIONS_PATH = Path("data/poc_eval/sample_observations.jsonl")
+FAILURE_REPAIRS_PATH = Path("data/poc_eval/failure_repairs.jsonl")
+RAG_REPORT_PATH = Path("data/rag_corpus/risk_signal_rag_eval.json")
 POC_EVAL_DIR = Path("workspace/poc_eval")
 OBSERVATIONS_PATH = POC_EVAL_DIR / "review_observations.jsonl"
 
@@ -50,6 +52,17 @@ def normalize_observation(payload: dict) -> dict:
     report_edit_ratio = _coerce_float(payload.get("report_edit_ratio"), default=0)
     report_edit_ratio = min(max(report_edit_ratio, 0), 1)
 
+    report_generation_seconds = _coerce_float(payload.get("report_generation_seconds"), default=0)
+    if report_generation_seconds < 0:
+        raise ValueError("report_generation_seconds must be >= 0")
+
+    accepted_risk_count = _coerce_int(payload.get("accepted_risk_count"), default=0)
+    total_risk_count = _coerce_int(payload.get("total_risk_count"), default=0)
+    if accepted_risk_count < 0 or total_risk_count < 0:
+        raise ValueError("risk acceptance counts must be >= 0")
+    if accepted_risk_count > total_risk_count:
+        raise ValueError("accepted_risk_count cannot exceed total_risk_count")
+
     detected_categories = payload.get("detected_categories") or []
     if not isinstance(detected_categories, list):
         raise ValueError("detected_categories must be a list")
@@ -66,6 +79,9 @@ def normalize_observation(payload: dict) -> dict:
         "evidence_correct_count": evidence_correct_count,
         "evidence_total_count": evidence_total_count,
         "report_edit_ratio": round(report_edit_ratio, 4),
+        "report_generation_seconds": round(report_generation_seconds, 2),
+        "accepted_risk_count": accepted_risk_count,
+        "total_risk_count": total_risk_count,
         "source": str(payload.get("source") or "manual_poc"),
         "created_at": str(payload.get("created_at") or now),
         "note": str(payload.get("note") or ""),
@@ -87,6 +103,7 @@ def summarize_poc_eval(include_sample: bool = True) -> dict:
     by_mode = {mode: [item for item in enriched if item.get("mode") == mode] for mode in MODES}
     mode_summary = {mode: _summarize_mode(rows) for mode, rows in by_mode.items()}
     comparison = _compare_modes(mode_summary.get("human_baseline") or {}, mode_summary.get("copilot_assisted") or {})
+    failure_repair = summarize_failure_repairs()
     return {
         "observation_count": len(enriched),
         "sample_observation_count": len([item for item in enriched if item.get("is_sample")]),
@@ -94,7 +111,10 @@ def summarize_poc_eval(include_sample: bool = True) -> dict:
         "case_count": len({item.get("case_id") for item in enriched}),
         "modes": mode_summary,
         "comparison": comparison,
+        "rag_topk": load_rag_topk_metrics(),
+        "failure_repair": failure_repair,
         "case_rows": _case_rows(enriched),
+        "failure_rows": failure_repair["rows"],
         "observations": sorted(enriched, key=lambda item: item.get("created_at", ""), reverse=True),
         "note": (
             "POC 评测用于演示人工 baseline 与 Copilot 辅助的对比方法。"
@@ -114,6 +134,12 @@ def enrich_observation(record: dict, case_truth: dict[str, set[str]] | None = No
         if evidence_total
         else None
     )
+    total_risk_count = int(record.get("total_risk_count") or 0)
+    acceptance_rate = (
+        int(record.get("accepted_risk_count") or 0) / total_risk_count
+        if total_risk_count
+        else None
+    )
     return {
         **record,
         "expected_categories": sorted(expected),
@@ -123,6 +149,7 @@ def enrich_observation(record: dict, case_truth: dict[str, set[str]] | None = No
         "false_negative": metrics["false_negative"],
         "false_positive": metrics["false_positive"],
         "evidence_accuracy": evidence_accuracy,
+        "acceptance_rate": acceptance_rate,
     }
 
 
@@ -142,6 +169,60 @@ def load_case_truth(case_dirs: tuple[Path, ...] = (CASE_DIR, IMPORTED_CASE_DIR))
     return truth
 
 
+def load_rag_topk_metrics(path: Path = RAG_REPORT_PATH) -> dict:
+    if not path.exists():
+        return {"available": False, "message": "RAG eval report not found."}
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return {"available": False, "message": f"RAG eval report is invalid: {exc}"}
+    structured = report.get("strategies", {}).get("structured_signal_taxonomy", {})
+    baseline = report.get("strategies", {}).get("text_only_baseline", {})
+    return {
+        "available": True,
+        "case_count": structured.get("cases") or report.get("case_count"),
+        "recall_at_1": structured.get("recall_at_1"),
+        "recall_at_3": structured.get("recall_at_3"),
+        "recall_at_5": structured.get("recall_at_5"),
+        "mrr": structured.get("mrr"),
+        "baseline_recall_at_3": baseline.get("recall_at_3"),
+        "baseline_mrr": baseline.get("mrr"),
+        "lift_recall_at_3": report.get("lift", {}).get("recall_at_3"),
+        "backend": report.get("backend", {}).get("active_backend"),
+    }
+
+
+def summarize_failure_repairs(path: Path = FAILURE_REPAIRS_PATH) -> dict:
+    rows = _read_jsonl(path, is_sample=True)
+    if not rows:
+        return {
+            "failure_case_count": 0,
+            "repaired_case_count": 0,
+            "before": {},
+            "after": {},
+            "lift": {},
+            "rows": [],
+        }
+    before = [_metrics_block(item.get("before_metrics") or {}) for item in rows]
+    after = [_metrics_block(item.get("after_metrics") or {}) for item in rows]
+    before_summary = _summarize_metric_blocks(before)
+    after_summary = _summarize_metric_blocks(after)
+    return {
+        "failure_case_count": len(rows),
+        "repaired_case_count": len([item for item in rows if item.get("repair_status") == "fixed"]),
+        "before": before_summary,
+        "after": after_summary,
+        "lift": {
+            "recall": _lift(after_summary.get("recall"), before_summary.get("recall")),
+            "precision": _lift(after_summary.get("precision"), before_summary.get("precision")),
+            "evidence_accuracy": _lift(after_summary.get("evidence_accuracy"), before_summary.get("evidence_accuracy")),
+            "rag_recall_at_3": _lift(after_summary.get("rag_recall_at_3"), before_summary.get("rag_recall_at_3")),
+            "guardrail_failure_reduction": _lift(before_summary.get("guardrail_failures"), after_summary.get("guardrail_failures")),
+        },
+        "rows": rows,
+    }
+
+
 def _summarize_mode(rows: list[dict]) -> dict:
     if not rows:
         return {
@@ -154,6 +235,8 @@ def _summarize_mode(rows: list[dict]) -> dict:
             "avg_f1": None,
             "avg_evidence_accuracy": None,
             "avg_report_edit_ratio": None,
+            "avg_report_generation_seconds": None,
+            "avg_acceptance_rate": None,
             "avg_false_negative_count": None,
         }
     return {
@@ -166,6 +249,8 @@ def _summarize_mode(rows: list[dict]) -> dict:
         "avg_f1": _round(mean(float(item.get("f1") or 0) for item in rows)),
         "avg_evidence_accuracy": _round(_mean_optional(item.get("evidence_accuracy") for item in rows)),
         "avg_report_edit_ratio": _round(mean(float(item.get("report_edit_ratio") or 0) for item in rows)),
+        "avg_report_generation_seconds": _round(mean(float(item.get("report_generation_seconds") or 0) for item in rows)),
+        "avg_acceptance_rate": _round(_mean_optional(item.get("acceptance_rate") for item in rows)),
         "avg_false_negative_count": _round(mean(len(item.get("false_negative") or []) for item in rows)),
     }
 
@@ -183,11 +268,15 @@ def _compare_modes(human: dict, copilot: dict) -> dict:
         "time_saved_seconds": _round(time_saved_seconds),
         "time_saved_rate": _round(time_saved_rate),
         "speedup": _round(speedup),
+        "report_generation_saved_seconds": _time_diff(human.get("avg_report_generation_seconds"), copilot.get("avg_report_generation_seconds")),
+        "report_generation_saved_rate": _rate_diff(human.get("avg_report_generation_seconds"), copilot.get("avg_report_generation_seconds")),
+        "report_generation_speedup": _speedup(human.get("avg_report_generation_seconds"), copilot.get("avg_report_generation_seconds")),
         "recall_lift": _lift(copilot.get("avg_recall"), human.get("avg_recall")),
         "precision_lift": _lift(copilot.get("avg_precision"), human.get("avg_precision")),
         "f1_lift": _lift(copilot.get("avg_f1"), human.get("avg_f1")),
         "evidence_accuracy_lift": _lift(copilot.get("avg_evidence_accuracy"), human.get("avg_evidence_accuracy")),
         "report_edit_reduction": _lift(human.get("avg_report_edit_ratio"), copilot.get("avg_report_edit_ratio")),
+        "copilot_acceptance_rate": copilot.get("avg_acceptance_rate"),
     }
 
 
@@ -206,10 +295,12 @@ def _case_rows(observations: list[dict]) -> list[dict]:
         )
         row[item.get("mode")] = {
             "elapsed_seconds": item.get("elapsed_seconds"),
+            "report_generation_seconds": item.get("report_generation_seconds"),
             "precision": item.get("precision"),
             "recall": item.get("recall"),
             "f1": item.get("f1"),
             "evidence_accuracy": item.get("evidence_accuracy"),
+            "acceptance_rate": item.get("acceptance_rate"),
             "detected_categories": item.get("detected_categories", []),
             "false_negative": item.get("false_negative", []),
             "false_positive": item.get("false_positive", []),
@@ -262,10 +353,38 @@ def _mean_optional(values: object) -> float | None:
     return mean(cleaned) if cleaned else None
 
 
+def _metrics_block(metrics: dict) -> dict:
+    keys = ["precision", "recall", "f1", "evidence_accuracy", "rag_recall_at_3", "guardrail_failures"]
+    return {key: metrics.get(key) for key in keys if metrics.get(key) is not None}
+
+
+def _summarize_metric_blocks(blocks: list[dict]) -> dict:
+    keys = sorted({key for block in blocks for key in block})
+    return {key: _round(_mean_optional(block.get(key) for block in blocks)) for key in keys}
+
+
 def _lift(left: object, right: object) -> float | None:
     if left is None or right is None:
         return None
     return _round(float(left) - float(right))
+
+
+def _time_diff(left: object, right: object) -> float | None:
+    if left is None or right is None:
+        return None
+    return _round(float(left) - float(right))
+
+
+def _rate_diff(left: object, right: object) -> float | None:
+    if left is None or right is None or float(left) == 0:
+        return None
+    return _round((float(left) - float(right)) / float(left))
+
+
+def _speedup(left: object, right: object) -> float | None:
+    if left is None or right is None or float(right) == 0:
+        return None
+    return _round(float(left) / float(right))
 
 
 def _round(value: object) -> float | None:

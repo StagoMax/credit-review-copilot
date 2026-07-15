@@ -7,6 +7,8 @@ from uuid import uuid4
 
 from review_harness.models import utc_now_iso
 
+from .privacy import deidentify_audit_value, pseudonymize_operator
+
 AUDIT_PATH = Path("workspace/audit/audit_log.jsonl")
 
 
@@ -27,15 +29,15 @@ def append_audit_event(
     record = {
         "audit_id": f"audit_{uuid4().hex[:12]}",
         "event_type": event_type,
-        "operator": operator,
+        "operator": pseudonymize_operator(operator),
         "role": role,
         "case_id": case_id,
         "run_id": run_id,
         "batch_id": batch_id,
         "target_type": target_type,
         "target_id": target_id,
-        "summary": summary,
-        "metadata": metadata or {},
+        "summary": deidentify_audit_value(summary),
+        "metadata": deidentify_audit_value(metadata or {}),
         "created_at": utc_now_iso(),
     }
     path = Path(audit_path)
@@ -73,4 +75,3 @@ def list_audit_events(
                 continue
             records.append(record)
     return list(reversed(records))[: max(1, min(limit, 1000))]
-

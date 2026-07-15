@@ -12,6 +12,7 @@ from typing import Any
 from uuid import uuid4
 
 from .domain import build_runner
+from .privacy import deidentify_audit_value, deidentify_case
 from .run_history import save_run_record
 from .serialization import to_plain
 
@@ -161,6 +162,7 @@ class PersistentJobStore:
         max_attempts: int = 1,
         priority: int = 100,
     ) -> dict:
+        case = deidentify_case(case)
         job_id = new_id("job")
         now = utc_now_iso()
         with self._lock, self._connect() as conn:
@@ -221,6 +223,7 @@ class PersistentJobStore:
         max_attempts: int = 1,
         metadata: dict[str, Any] | None = None,
     ) -> dict:
+        cases = [deidentify_case(case) for case in cases]
         batch_id = new_id("batch")
         now = utc_now_iso()
         with self._lock, self._connect() as conn:
@@ -240,7 +243,7 @@ class PersistentJobStore:
                     len(cases),
                     now,
                     now,
-                    _json_dumps(metadata or {}),
+                    _json_dumps(deidentify_audit_value(metadata or {}, scope="batch")),
                 ),
             )
             for index, case in enumerate(cases):

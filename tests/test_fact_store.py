@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -29,6 +30,10 @@ def test_workflow_persists_structured_facts_and_evidence(tmp_path: Path):
     assert artifact.data["table_counts"]["bank_transactions"] == 8
     assert artifact.data["table_counts"]["external_verifications"] == 6
     assert artifact.data["table_counts"]["review_tasks"] >= 1
+    with sqlite3.connect(db_path) as conn:
+        document_columns = {row[1] for row in conn.execute("PRAGMA table_info(documents)")}
+    assert "sanitized_json" in document_columns
+    assert "raw_json" not in document_columns
 
     tools = CreditFactTools(db_path, state.case_id)
     application = tools.application_facts()
@@ -55,7 +60,7 @@ def test_workflow_persists_structured_facts_and_evidence(tmp_path: Path):
     evidence = tools.evidence(fast_turnarounds[0]["evidence_ids"][0])
     assert evidence["document_type"] == "bank_statement"
     assert evidence["table_row"] == 6
-    assert evidence["parsed_value"]["counterparty"] == "李某"
+    assert evidence["parsed_value"]["counterparty"].startswith("[ENTITY_")
 
 
 def test_fact_tools_readonly_sql_and_risk_policy_roundtrip(tmp_path: Path):

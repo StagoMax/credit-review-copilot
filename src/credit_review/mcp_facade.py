@@ -7,6 +7,7 @@ from typing import Any
 from .domain import build_runner
 from .fact_tools import CreditFactTools
 from .policies import list_policies, retrieval_backend_status, retrieve_policies
+from .privacy import deidentify_case
 from .run_history import get_run_record, list_run_records, load_run_report, load_run_state, save_run_record
 from .sample_data import get_sample_case
 from .serialization import to_plain
@@ -156,7 +157,7 @@ class CreditReviewMcpFacade:
 
     def load_case(self, case_id: str | None = None) -> dict[str, Any]:
         if not case_id or case_id == "sample":
-            return get_sample_case()
+            return deidentify_case(get_sample_case())
 
         candidates = [self.case_dir / f"{case_id}.json"]
         candidates.extend(self.case_dir.glob(f"*{case_id}*.json"))
@@ -166,14 +167,14 @@ class CreditReviewMcpFacade:
                 continue
             seen_paths.add(path)
             if path.exists():
-                return _load_json(path)
+                return deidentify_case(_load_json(path))
 
         for path in sorted(self.case_dir.glob("*.json")):
             if path in seen_paths:
                 continue
             data = _load_json(path)
             if data.get("case_id") == case_id:
-                return data
+                return deidentify_case(data)
         raise LookupError(f"case not found: {case_id}")
 
     def _tools_for_run(self, run_id: str) -> tuple[CreditFactTools, dict[str, Any]]:

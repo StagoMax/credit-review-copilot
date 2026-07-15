@@ -10,8 +10,10 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from .privacy import deidentify_case
+
 IMPORTED_CASE_DIR = Path("data/imported_cases")
-CASE_SCHEMA_VERSION = "credit_review_case_v1"
+CASE_SCHEMA_VERSION = "credit_review_case_v2"
 REQUIRED_DOCUMENT_TYPES = {"loan_application", "income_proof", "bank_statement", "credit_summary"}
 
 
@@ -37,7 +39,7 @@ def import_case_files(
     base_payload: dict[str, Any] | None = None
     documents: list[dict[str, Any]] = []
     warnings: list[str] = []
-    for filename, content in expanded:
+    for file_index, (filename, content) in enumerate(expanded, start=1):
         suffix = Path(filename).suffix.lower()
         try:
             if suffix == ".json":
@@ -47,7 +49,7 @@ def import_case_files(
                 elif isinstance(payload, dict):
                     documents.extend(_documents_from_payload(payload))
                 else:
-                    warnings.append(f"{filename}: JSON 顶层不是对象，已跳过。")
+                    warnings.append(f"file_{file_index}: JSON 顶层不是对象，已跳过。")
             elif suffix == ".csv":
                 documents.append(_bank_statement_from_csv(filename, content))
             elif suffix in {".txt", ".md"}:
@@ -57,9 +59,9 @@ def import_case_files(
             elif suffix == ".pdf":
                 documents.append(_pdf_text_document(filename, content))
             else:
-                warnings.append(f"{filename}: 暂不支持的材料格式，已记录但未解析。")
+                warnings.append(f"file_{file_index}: 暂不支持的材料格式，已记录但未解析。")
         except Exception as exc:  # pragma: no cover - defensive for user files
-            warnings.append(f"{filename}: 解析失败，{exc}")
+            warnings.append(f"file_{file_index}: 解析失败，{type(exc).__name__}")
     if base_payload:
         base = normalize_case_payload(base_payload, source_system=source_system, operator=operator)
         base["documents"].extend(documents)
@@ -108,7 +110,7 @@ def build_supplemented_case(
         }
     )
     base_case["metadata"]["missing_required_documents"] = missing_required_documents(base_case)
-    return base_case
+    return deidentify_case(base_case)
 
 
 def save_imported_case(case: dict[str, Any], *, case_dir: str | Path = IMPORTED_CASE_DIR) -> dict[str, Any]:
@@ -119,6 +121,7 @@ def save_imported_case(case: dict[str, Any], *, case_dir: str | Path = IMPORTED_
     else:
         case["documents"] = [_normalize_document(doc, index) for index, doc in enumerate(case.get("documents", []), start=1)]
         case["metadata"]["missing_required_documents"] = missing_required_documents(case)
+    case = deidentify_case(case)
     path = case_dir_path / f"{case['case_id']}.json"
     path.write_text(json.dumps(case, ensure_ascii=False, indent=2), encoding="utf-8")
     return {
@@ -155,7 +158,7 @@ def normalize_case_payload(
         },
     }
     case["metadata"]["missing_required_documents"] = missing_required_documents(case)
-    return case
+    return deidentify_case(case)
 
 
 def missing_required_documents(case: dict[str, Any]) -> list[str]:
@@ -191,7 +194,15 @@ def _documents_from_payload(payload: dict[str, Any]) -> list[dict[str, Any]]:
 def _normalize_document(document: dict[str, Any], index: int) -> dict[str, Any]:
     normalized = dict(document)
     normalized["document_type"] = _normalize_document_type(normalized.get("document_type") or normalized.get("type") or "")
-    normalized["document_id"] = normalized.get("document_id") or f"doc_{normalized['document_type']}_{index}"
+    normalized["document_id"] = f"doc_{_document_type_id(normalized['document_type'])}_{index:03d}"
+    normalized["source_document_ref"] = _source_document_ref(
+        normalized.get("source_document_ref"),
+        document_id=normalized["document_id"],
+    )
+    normalized.pop("raw_text", None)
+    normalized.pop("source_file", None)
+    normalized.pop("file_name", None)
+    normalized.pop("filename", None)
     if normalized["document_type"] == "bank_statement":
         normalized["transactions"] = [_normalize_transaction(row) for row in normalized.get("transactions", [])]
     if normalized["document_type"] == "external_verification":
@@ -208,9 +219,7 @@ def _bank_statement_from_csv(filename: str, content: bytes) -> dict[str, Any]:
     reader = csv.DictReader(io.StringIO(text), dialect=dialect)
     transactions = [_normalize_transaction(row) for row in reader]
     return {
-        "document_id": f"doc_statement_{_slug(Path(filename).stem)}",
         "document_type": "bank_statement",
-        "source_file": filename,
         "transactions": transactions,
     }
 
@@ -229,9 +238,7 @@ def _bank_statement_from_xlsx(filename: str, content: bytes) -> dict[str, Any]:
         headers = [str(value or "").strip() for value in rows[0]]
         transactions = [_normalize_transaction(dict(zip(headers, row))) for row in rows[1:] if any(value is not None for value in row)]
     return {
-        "document_id": f"doc_statement_{_slug(Path(filename).stem)}",
         "document_type": "bank_statement",
-        "source_file": filename,
         "transactions": transactions,
     }
 
@@ -240,10 +247,7 @@ def _text_document(filename: str, text: str) -> dict[str, Any]:
     document_type = _infer_document_type(filename, text)
     fields = _parse_key_values(text)
     doc: dict[str, Any] = {
-        "document_id": f"doc_{document_type}_{_slug(Path(filename).stem)}",
         "document_type": document_type,
-        "source_file": filename,
-        "raw_text": text,
     }
     if document_type in {"loan_application", "income_proof", "credit_summary"}:
         doc["fields"] = _normalize_numeric_fields(fields)
@@ -419,8 +423,20 @@ def _to_number(value: Any) -> float | int | None:
 
 
 def _safe_case_id(value: str) -> str:
-    safe = re.sub(r"[^a-zA-Z0-9_\-\u4e00-\u9fff]+", "_", value).strip("_")
+    safe = re.sub(r"[^a-zA-Z0-9_\-]+", "_", value).strip("_")
     return safe[:80] or f"import_{uuid4().hex[:10]}"
+
+
+def _document_type_id(value: str) -> str:
+    safe = re.sub(r"[^a-zA-Z0-9]+", "_", value).strip("_").lower()
+    return safe[:40] or "supporting_material"
+
+
+def _source_document_ref(value: Any, *, document_id: str) -> str:
+    candidate = str(value or "").strip()
+    if re.fullmatch(r"(?:los|image|ocr|doc|review):[A-Za-z0-9_-]{8,128}", candidate):
+        return candidate
+    return f"review:{document_id}"
 
 
 def _slug(value: str) -> str:

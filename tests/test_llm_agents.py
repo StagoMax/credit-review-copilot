@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from credit_review.domain import build_runner
+from credit_review.llm_agents import generate_risk_analysis_with_llm
 from credit_review.sample_data import get_sample_case
 
 
@@ -136,3 +137,24 @@ def test_risk_analysis_agent_refines_baseline_risk(monkeypatch, tmp_path: Path):
     assert critic.data["metadata"]["fallback_used"] is False
     assert critic.data["reviews"]
     assert any("LLM_CRITIC_MARKER" in review["critic_comment"] for review in critic.data["reviews"])
+
+
+def test_risk_agent_blocks_residual_pii_before_model_call(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("CREDIT_REVIEW_LLM_ENABLED", "1")
+    monkeypatch.setenv("CREDIT_REVIEW_LLM_API_KEY", "test-key")
+    monkeypatch.setattr(
+        "credit_review.llm_agents.build_risk_analysis_context",
+        lambda state: {"applicant_name": "张三", "counterparty": "上海星河科技有限公司"},
+    )
+
+    class UnexpectedClient:
+        def __init__(self, config):
+            raise AssertionError("PII egress guard should block before constructing an LLM client")
+
+    monkeypatch.setattr("credit_review.llm_agents.OpenAICompatibleClient", UnexpectedClient)
+    state = build_runner(workspace_root=tmp_path).create_state("case_egress_guard", [])
+    candidates, metadata = generate_risk_analysis_with_llm(state)
+
+    assert candidates == []
+    assert metadata["egress_blocked"] is True
+    assert {"applicant_name", "counterparty"} <= set(metadata["egress_violations"])

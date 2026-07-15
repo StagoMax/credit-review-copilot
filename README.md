@@ -63,11 +63,11 @@ http://127.0.0.1:8010
 - OpenAI-compatible LLM Agents：配置 key/base URL 后，`risk_analysis_agent` 会基于事实层、证据链、baseline 风险和 RAG 政策输出结构化风险卡；`evidence_citation_critic_agent` 会检查风险描述是否被 evidence_id 和 policy_id 支撑；`report_agent` 会基于最终风险卡生成审核报告。未配置或失败时回退到 baseline/template/确定性证据校验并记录 fallback 原因。
 - Guardrails：风险必须有证据，报告不得包含自动审批结论。
 - Human review：高风险或证据不足触发人工复核请求，并生成补件任务、电话核验问题；人审确认、误报、补件、任务状态会追加到 JSONL 审计日志。
-- 进件导入适配器：支持标准 JSON、ZIP、CSV 流水、TXT/MD 摘要导入，统一转为 `credit_review_case_v1` 标准 case；定位是接银行/消金已有进件系统，不是借款人上传端。
+- 进件导入适配器：支持标准 JSON、ZIP、CSV 流水、TXT/MD 摘要导入，统一转为 `credit_review_case_v2` 标准 case；持久化内容仅保留已去标识化审核事实和 `source_document_ref`，不保留原始文件名或全文材料；定位是接银行/消金已有进件系统，不是借款人上传端。
 - 补件闭环：风险点可转补件，工作台支持导入补件材料并生成补件版案件进入重审队列。
 - 生产批次控制：支持批次取消未开始任务、只重试失败任务、worker 心跳、provider RPM 粗粒度限流和批次成本摘要。
 - 治理中心：工作台将评测、审计、RAG 检索测试和系统运行指标从案件复核详情中拆出，集中展示风险识别 Precision/Recall、证据覆盖率、RAG Recall/MRR、LLM fallback 和 worker 指标。
-- POC 人审对比评测：治理页支持展示人工基线与 Copilot 辅助的耗时、风险召回、证据正确率和报告修改率对比；样例数据仅用于演示评测方法，不代表真实生产结论。
+- POC 人审对比评测：治理页支持展示 10 个样例案件下人工基线与 Copilot 辅助的耗时、报告生成时间、风险召回、证据正确率、人审采纳率、RAG top-k 和失败修复前后指标；样例数据仅用于演示评测方法，不代表真实生产结论。
 - 轻量 RBAC/审计：Demo 通过请求头模拟 operator/role，案件导入、人审、批次、补件重审等关键动作写入 JSONL 审计日志。
 - Eval：输出 precision、recall、guardrail failures、trace event 数量、证据覆盖率、外部核验异常数、复核任务数、电话核验问题数。
 
@@ -137,6 +137,7 @@ http://127.0.0.1:8010
 ```env
 CREDIT_REVIEW_LLM_ENABLED=1
 CREDIT_REVIEW_LLM_API_KEY=your-api-key
+CREDIT_REVIEW_PSEUDONYMIZATION_KEY=store-a-random-secret-in-your-secret-manager
 CREDIT_REVIEW_LLM_BASE_URL=https://your-provider.example.com/v1
 CREDIT_REVIEW_LLM_MODEL=your-model-name
 CREDIT_REVIEW_LLM_API_MODE=chat_completions
@@ -147,10 +148,13 @@ CREDIT_REVIEW_LLM_API_MODE=chat_completions
 ```powershell
 $env:CREDIT_REVIEW_LLM_ENABLED="1"
 $env:CREDIT_REVIEW_LLM_API_KEY="your-api-key"
+$env:CREDIT_REVIEW_PSEUDONYMIZATION_KEY="a-random-secret-from-your-secret-manager"
 $env:CREDIT_REVIEW_LLM_BASE_URL="https://your-provider.example.com/v1"
 $env:CREDIT_REVIEW_LLM_MODEL="your-model-name"
 uvicorn credit_review.api:app --host 127.0.0.1 --port 8010
 ```
+
+`CREDIT_REVIEW_PSEUDONYMIZATION_KEY` 用于生成稳定假名。开发环境未设置时会使用进程内临时密钥并在案件隐私元数据中标记；生产环境必须通过密钥管理服务注入随机密钥，且不得与 LLM API Key 共用。
 
 如果使用官方 OpenAI Responses API 或兼容 Responses API 的服务，并希望启用官方 reasoning effort，增加：
 

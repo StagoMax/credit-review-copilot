@@ -23,6 +23,7 @@ from .llm_agents import (
 )
 from .policies import explain_policy_match, retrieve_policies
 from .policy_taxonomy import build_policy_search_plan, policy_matches_plan
+from .privacy import deidentify_documents
 
 
 def _doc(state: ReviewState, doc_type: str) -> dict[str, Any] | None:
@@ -248,6 +249,8 @@ def _normalize_severity(value: Any) -> str:
 
 
 def intake_documents(state: ReviewState) -> ReviewState:
+    state.documents, privacy_summary = deidentify_documents(state.documents, case_id=state.case_id)
+    state.add_artifact("privacy_deidentification", "json", "intake_documents", privacy_summary)
     required = {"loan_application", "income_proof", "bank_statement", "credit_summary"}
     present = {doc.get("document_type") for doc in state.documents}
     missing = sorted(required - present)

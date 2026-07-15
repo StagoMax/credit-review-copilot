@@ -23,6 +23,7 @@ from .feedback import append_feedback, apply_feedback_overlay, list_feedback
 from .llm_client import load_llm_config
 from .policies import list_policies, retrieval_backend_status, retrieve_policies
 from .poc_eval import record_observation, summarize_poc_eval
+from .privacy import deidentify_case
 from .rag_eval import load_risk_signal_rag_report
 from .run_history import get_run_record, list_run_records, load_run_report, load_run_state, save_run_record
 from .sample_data import get_sample_case
@@ -84,10 +85,13 @@ class PocEvalObservationRequest(BaseModel):
     mode: str
     reviewer: str = "demo_reviewer"
     elapsed_seconds: float = 0
+    report_generation_seconds: float = 0
     detected_categories: list[str] = []
     evidence_correct_count: int = 0
     evidence_total_count: int = 0
     report_edit_ratio: float = 0
+    accepted_risk_count: int = 0
+    total_risk_count: int = 0
     note: str = ""
     source: str = "manual_poc"
 
@@ -104,6 +108,10 @@ else:
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
         return _load_workbench_html()
+
+    @app.get("/poc-tester", response_class=HTMLResponse)
+    def poc_tester() -> str:
+        return _load_poc_tester_html()
 
     @app.get("/health")
     def health() -> dict:
@@ -277,7 +285,10 @@ else:
             metadata={
                 "mode": request.mode,
                 "elapsed_seconds": request.elapsed_seconds,
+                "report_generation_seconds": request.report_generation_seconds,
                 "detected_categories": request.detected_categories,
+                "accepted_risk_count": request.accepted_risk_count,
+                "total_risk_count": request.total_risk_count,
             },
         )
         return {"record": record, "summary": summarize_poc_eval(include_sample=True)}
@@ -573,14 +584,14 @@ def _load_case(case_id: str) -> dict:
         seen_paths.add(path)
         if path.exists():
             with path.open("r", encoding="utf-8") as f:
-                return json.load(f)
+                return deidentify_case(json.load(f))
     for path in _case_paths():
         if path in seen_paths:
             continue
         with path.open("r", encoding="utf-8") as f:
             data = json.load(f)
         if data.get("case_id") == case_id:
-            return data
+            return deidentify_case(data)
     raise HTTPException(status_code=404, detail=f"case not found: {case_id}")
 
 
@@ -596,8 +607,7 @@ def _load_batch_cases(case_ids: list[str] | None) -> list[dict]:
         return cases
     cases = []
     for path in _case_paths():
-        with path.open("r", encoding="utf-8") as f:
-            cases.append(json.load(f))
+        cases.append(_load_case(path.stem))
     return cases
 
 
@@ -973,6 +983,13 @@ def _load_workbench_html() -> str:
     if workbench_path.exists():
         return workbench_path.read_text(encoding="utf-8")
     return WORKBENCH_HTML
+
+
+def _load_poc_tester_html() -> str:
+    poc_path = Path(__file__).with_name("poc_tester.html")
+    if poc_path.exists():
+        return poc_path.read_text(encoding="utf-8")
+    return "<html><body><h1>poc_tester.html not found</h1></body></html>"
 
 
 WORKBENCH_HTML = r"""

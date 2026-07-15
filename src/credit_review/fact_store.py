@@ -8,7 +8,7 @@ from typing import Any
 
 from review_harness.models import EvidenceSpan, ReviewState, utc_now_iso
 
-FACT_DB_FILENAME = "credit_review_facts.sqlite3"
+FACT_DB_FILENAME = "credit_review_facts_v2.sqlite3"
 
 
 def state_fact_db_path(state: ReviewState) -> Path:
@@ -243,7 +243,7 @@ class FactStore:
             item = _row_to_dict(row)
             item["fields"] = _json_loads(item.pop("fields_json"))
             item["differences"] = _json_loads(item.pop("differences_json"))
-            item["raw"] = _json_loads(item.pop("raw_json"))
+            item["sanitized"] = _json_loads(item.pop("sanitized_json"))
             results.append(item)
         return results
 
@@ -264,7 +264,7 @@ class FactStore:
             item = _row_to_dict(row)
             item["target_ids"] = _json_loads(item.pop("target_ids_json"))
             item["evidence_ids"] = _json_loads(item.pop("evidence_ids_json"))
-            item["raw"] = _json_loads(item.pop("raw_json"))
+            item["sanitized"] = _json_loads(item.pop("sanitized_json"))
             results.append(item)
         return results
 
@@ -394,12 +394,12 @@ class FactStore:
         for document in state.documents:
             conn.execute(
                 """
-                INSERT INTO documents (document_id, case_id, document_type, raw_json)
+                INSERT INTO documents (document_id, case_id, document_type, sanitized_json)
                 VALUES (?, ?, ?, ?)
                 ON CONFLICT(document_id) DO UPDATE SET
                   case_id = excluded.case_id,
                   document_type = excluded.document_type,
-                  raw_json = excluded.raw_json
+                  sanitized_json = excluded.sanitized_json
                 """,
                 (
                     document["document_id"],
@@ -596,7 +596,7 @@ class FactStore:
                 INSERT INTO external_verifications (
                   check_id, case_id, document_id, row_number, system, check_type,
                   status, normalized_status, conclusion, summary, fields_json,
-                  differences_json, evidence_id, raw_json
+                  differences_json, evidence_id, sanitized_json
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(case_id, check_id) DO UPDATE SET
@@ -611,7 +611,7 @@ class FactStore:
                   fields_json = excluded.fields_json,
                   differences_json = excluded.differences_json,
                   evidence_id = excluded.evidence_id,
-                  raw_json = excluded.raw_json
+                  sanitized_json = excluded.sanitized_json
                 """,
                 (
                     str(check.get("check_id")),
@@ -638,7 +638,7 @@ class FactStore:
                 INSERT INTO review_tasks (
                   task_id, case_id, task_type, title, description, status, priority,
                   owner_role, target_ids_json, evidence_ids_json, risk_category,
-                  risk_code, generated_by, created_at, raw_json
+                  risk_code, generated_by, created_at, sanitized_json
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(case_id, task_id) DO UPDATE SET
@@ -654,7 +654,7 @@ class FactStore:
                   risk_code = excluded.risk_code,
                   generated_by = excluded.generated_by,
                   created_at = excluded.created_at,
-                  raw_json = excluded.raw_json
+                  sanitized_json = excluded.sanitized_json
                 """,
                 (
                     task.get("task_id"),
@@ -706,7 +706,7 @@ CREATE TABLE IF NOT EXISTS documents (
   document_id TEXT PRIMARY KEY,
   case_id TEXT NOT NULL,
   document_type TEXT NOT NULL,
-  raw_json TEXT NOT NULL
+  sanitized_json TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS evidence_spans (
@@ -802,7 +802,7 @@ CREATE TABLE IF NOT EXISTS external_verifications (
   fields_json TEXT NOT NULL,
   differences_json TEXT NOT NULL,
   evidence_id TEXT,
-  raw_json TEXT NOT NULL,
+  sanitized_json TEXT NOT NULL,
   PRIMARY KEY (case_id, check_id)
 );
 
@@ -824,7 +824,7 @@ CREATE TABLE IF NOT EXISTS review_tasks (
   risk_code TEXT,
   generated_by TEXT NOT NULL,
   created_at TEXT NOT NULL,
-  raw_json TEXT NOT NULL,
+  sanitized_json TEXT NOT NULL,
   PRIMARY KEY (case_id, task_id)
 );
 

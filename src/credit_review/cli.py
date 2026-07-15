@@ -5,15 +5,16 @@ import json
 from pathlib import Path
 
 from .poc_eval import summarize_poc_eval
+from .privacy import deidentify_case
 
 
 def load_case(path: str | None) -> dict:
     if path is None:
         from .sample_data import get_sample_case
 
-        return get_sample_case()
+        return deidentify_case(get_sample_case())
     with Path(path).open("r", encoding="utf-8") as f:
-        return json.load(f)
+        return deidentify_case(json.load(f))
 
 
 def run_case(args: argparse.Namespace) -> int:
