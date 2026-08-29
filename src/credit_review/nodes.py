@@ -669,6 +669,25 @@ def retrieve_policy_refs(state: ReviewState) -> ReviewState:
     return state
 
 
+def external_sag_handoff(state: ReviewState) -> ReviewState:
+    """Publish policy search intent without querying the project's legacy RAG."""
+    search_plan = build_policy_search_plan(state)
+    state.extracted_facts["policy_search_plan"] = search_plan
+    state.extracted_facts["knowledge_mode"] = "external_sag"
+    state.policy_refs = []
+    for risk in state.risk_candidates:
+        risk.policy_refs = []
+    state.add_artifact("policy_search_plan", "json", "external_sag_handoff", search_plan)
+    state.add_artifact(
+        "policy_refs",
+        "json",
+        "external_sag_handoff",
+        {"knowledge_mode": "external_sag", "items": []},
+    )
+    _persist_fact_store(state, produced_by="external_sag_handoff")
+    return state
+
+
 def risk_critic(state: ReviewState) -> ReviewState:
     critic_reviews, critic_metadata = generate_evidence_critic_with_llm(state)
     state.extracted_facts["evidence_citation_critic"] = critic_reviews
@@ -989,7 +1008,10 @@ def report_guardrail(state: ReviewState) -> ReviewState:
     return validate_no_auto_decision(state)
 
 
-def build_credit_review_nodes():
+def build_credit_review_nodes(knowledge_mode: str = "legacy"):
+    if knowledge_mode not in {"legacy", "external_sag"}:
+        raise ValueError(f"unsupported knowledge_mode: {knowledge_mode}")
+    policy_node = external_sag_handoff if knowledge_mode == "external_sag" else retrieve_policy_refs
     return [
         ("intake_documents", intake_documents),
         ("parse_documents", parse_documents),
@@ -997,7 +1019,7 @@ def build_credit_review_nodes():
         ("analyze_external_verifications", analyze_external_verifications),
         ("analyze_bank_statement", analyze_bank_statement),
         ("cross_document_consistency", cross_document_consistency),
-        ("retrieve_policy", retrieve_policy_refs),
+        ("external_sag_handoff" if knowledge_mode == "external_sag" else "retrieve_policy", policy_node),
         ("risk_critic", risk_critic),
         ("plan_review_tasks", plan_review_tasks),
         ("evidence_guardrail", evidence_guardrail),

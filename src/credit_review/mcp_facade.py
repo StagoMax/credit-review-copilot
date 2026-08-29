@@ -44,8 +44,18 @@ class CreditReviewMcpFacade:
         return cases
 
     def run_case(self, case_id: str | None = None) -> dict[str, Any]:
+        return self._run_case(case_id, knowledge_mode="legacy")
+
+    def run_case_for_external_sag(self, case_id: str | None = None) -> dict[str, Any]:
+        """Run structured review stages without this project's policy RAG."""
+        return self._run_case(case_id, knowledge_mode="external_sag")
+
+    def _run_case(self, case_id: str | None, *, knowledge_mode: str) -> dict[str, Any]:
         case = self.load_case(case_id)
-        result = build_runner(workspace_root=self.workspace_root).run(
+        result = build_runner(
+            workspace_root=self.workspace_root,
+            knowledge_mode=knowledge_mode,
+        ).run(
             case_id=case["case_id"],
             documents=case["documents"],
         )
@@ -54,6 +64,8 @@ class CreditReviewMcpFacade:
             **summary,
             "risk_count": len(result.state.risk_candidates),
             "evidence_count": len(result.state.evidence_spans),
+            "knowledge_mode": knowledge_mode,
+            "policy_search_plan": result.state.extracted_facts.get("policy_search_plan", {}),
             "report_preview": (result.state.report_draft or "")[:800],
         }
 

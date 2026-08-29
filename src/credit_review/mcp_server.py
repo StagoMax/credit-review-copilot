@@ -41,6 +41,15 @@ def create_mcp_server(
     def run_case(case_id: str = "sample") -> dict:
         return facade.run_case(case_id)
 
+    @mcp.tool(
+        description=(
+            "Run structured credit review stages without the local policy RAG and return "
+            "a policy search plan for an externally bound SAG library."
+        )
+    )
+    def run_case_for_external_sag(case_id: str = "sample") -> dict:
+        return facade.run_case_for_external_sag(case_id)
+
     @mcp.tool(description="List recent review runs saved under the configured workspace root.")
     def list_recent_runs(limit: int = 20) -> list[dict]:
         return facade.list_recent_runs(limit=limit)

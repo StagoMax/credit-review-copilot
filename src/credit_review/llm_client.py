@@ -383,10 +383,15 @@ def _extract_response_text(parsed: dict[str, Any]) -> str:
     if choices:
         message = choices[0].get("message") or {}
         content = message.get("content")
-        if isinstance(content, str):
+        if isinstance(content, str) and content.strip():
             return content
         if isinstance(content, list):
             text_parts = [part.get("text", "") for part in content if isinstance(part, dict)]
-            return "\n".join(part for part in text_parts if part)
+            joined = "\n".join(part for part in text_parts if part)
+            if joined.strip():
+                return joined
+        reasoning = message.get("reasoning")
+        if isinstance(reasoning, str) and reasoning.strip():
+            return reasoning
 
     return ""

@@ -54,3 +54,22 @@ def test_mcp_facade_policy_search_and_server_factory(tmp_path, monkeypatch):
 
     server = create_mcp_server(workspace_root=tmp_path)
     assert server is not None
+
+
+def test_external_sag_run_does_not_call_legacy_policy_retrieval(tmp_path, monkeypatch):
+    def fail_if_called(*_args, **_kwargs):
+        raise AssertionError("legacy policy retrieval must not be called")
+
+    monkeypatch.setattr("credit_review.nodes.retrieve_policies", fail_if_called)
+    facade = CreditReviewMcpFacade(workspace_root=tmp_path)
+
+    summary = facade.run_case_for_external_sag("sample")
+    state = facade.get_run_state(summary["run_id"])
+
+    assert summary["knowledge_mode"] == "external_sag"
+    assert summary["policy_search_plan"]
+    assert state["policy_refs"] == []
+    assert any(
+        event["node_name"] == "external_sag_handoff"
+        for event in state["trace_events"]
+    )
