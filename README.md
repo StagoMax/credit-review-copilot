@@ -1,296 +1,340 @@
-# 信贷材料智能审核与风险识别 Copilot
+<div align="center">
 
-这是一个 **证据驱动的行业审核 harness** MVP。当前实现以信贷材料审核为第一个 `credit_review` domain pack，演示如何用可复用 harness 承载材料解析、字段抽取、流水分析、跨材料核验、政策引用、风险质检、人工复核中断和报告生成。
+# Credit Review Copilot
 
-核心边界：
+### 信贷材料智能审核与风险识别工作台
 
-- 不做自动放贷模型。
-- 不输出审批通过/拒绝/额度/利率。
-- 不做通用 coding harness。
-- 不做完整多用户容器沙箱。
-- 每条正式风险必须绑定证据。
+<p>证据驱动、人在回路、可审计的行业审核 Harness。<br>
+把结构化事实、政策 RAG、LLM Agent 与人工复核串成一条可落地的信贷审核链路。</p>
 
-## 快速运行
+<p>
+  <a href="https://github.com/StagoMax/credit-review-copilot/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/StagoMax/credit-review-copilot?style=flat-square&logo=github&label=Stars"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/StagoMax/credit-review-copilot?style=flat-square&label=License"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white">
+  <img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-compatible-1C3C3C?style=flat-square">
+  <img alt="MCP" src="https://img.shields.io/badge/MCP-ready-6C5CE7?style=flat-square">
+</p>
+
+<p>
+  <a href="#quick-start">快速开始</a> ·
+  <a href="#architecture">系统架构</a> ·
+  <a href="#capabilities">核心能力</a> ·
+  <a href="#mcp">MCP Server</a> ·
+  <a href="#docs">文档</a> ·
+  <a href="#roadmap">路线图</a>
+</p>
+
+</div>
+
+> [!IMPORTANT]
+> 本项目是**审核辅助系统**，不执行自动放贷决策，也不输出通过、拒绝、额度或利率。每条正式风险都必须绑定可回查证据，最终判断由授权审核人员完成。
+
+![信贷材料智能审核工作台：案件队列、风险证据、复核详情与审核报告](docs/assets/workbench-overview.png)
+
+<p align="center"><sub>同一工作台内完成案件队列、风险解释、证据回查、人工复核、政策引用与报告生成。</sub></p>
+
+---
+
+## 为什么做这个项目
+
+传统材料审核常被拆成字段、规则、文档检索和人工判断等孤立环节。Credit Review Copilot 以“**事实可查询、结论有证据、过程可复盘、异常交给人**”为核心，把这些环节组织成统一工作流。
+
+<table>
+  <tr>
+    <td width="25%"><strong>🔎 证据可追溯</strong><br><sub>每条风险绑定 evidence_id，可回查原始字段、交易行和材料片段。</sub></td>
+    <td width="25%"><strong>🧠 Agent 有边界</strong><br><sub>LLM 负责理解与解释，规则负责确定性计算，Guardrail 负责输出约束。</sub></td>
+    <td width="25%"><strong>🙋 人在回路</strong><br><sub>高风险、低置信度和证据不足自动进入复核、补件与电话核验流程。</sub></td>
+    <td width="25%"><strong>📊 全链路治理</strong><br><sub>Trace、评测、审计、成本、队列和模型 fallback 均可查看与复盘。</sub></td>
+  </tr>
+</table>
+
+| 项目内置资产 | 当前规模 |
+| --- | ---: |
+| 合成审核案例 | 35 个 |
+| 政策 / SOP / 监管知识源 | 26 个 |
+| 可检索政策切片 | 194 个 |
+| 运行入口 | Web、CLI、REST API、MCP |
+
+<a id="capabilities"></a>
+
+## 核心能力
+
+| 审核工作流 | Agent 与知识 | 工程与治理 |
+| --- | --- | --- |
+| 跨材料一致性核验 | OpenAI-compatible LLM Agents | LangGraph-compatible Harness |
+| 收入、流水、征信与用途风险 | 风险分析 / 证据 Critic / 报告 Agent | FastAPI + 后台任务队列 |
+| 外部验真结果适配 | Milvus 混合检索与重排 | 批次取消、失败重试、RPM 限流 |
+| 证据定位与政策引用 | 结构化风险信号驱动 RAG | Trace、审计、成本与运行指标 |
+| 人审、误报、补件与重审 | Baseline / Template 确定性降级 | MCP Tools、OAuth Connection 与事件触发 |
+| Markdown 审核报告 | Agent-aware 模型路由 | 合成评测与 POC 人审对比评测 |
+
+### 设计原则
+
+- **结构化事实不用 RAG 猜**：申请表、收入证明、流水、征信和规则命中进入 SQLite fact store，并通过受控 SQL 工具查询。
+- **政策知识不硬编码进 Prompt**：政策、制度、SOP 和审核口径进入可版本化 RAG，引文保留来源和标签。
+- **LLM 失败时仍可运行**：未配置模型或调用失败时，工作流回退到 baseline、模板报告和确定性证据校验，并记录原因。
+- **风险结论必须可解释**：风险卡同时携带证据、政策依据、严重度、建议动作和人工复核状态。
+- **隐私优先**：持久化数据仅保留已去标识化审核事实和安全来源引用；生产环境必须注入独立的假名化密钥。
+
+<a id="architecture"></a>
+
+## 系统架构
+
+```mermaid
+flowchart LR
+    subgraph IN[进件与事实层]
+        A[上游进件 / JSON / ZIP / CSV] --> B[去标识化与标准化]
+        B --> C[(Run Fact Store)]
+    end
+
+    subgraph FLOW[审核 Harness]
+        C --> D[确定性特征与规则]
+        C --> E[Risk Analysis Agent]
+        D --> E
+        E --> F[Evidence Citation Critic]
+        F --> G{Guardrail / Human Review}
+    end
+
+    subgraph KNOW[政策知识层]
+        H[监管 / 政策 / SOP] --> I[Chunk + Embedding]
+        I --> J[(Milvus / JSONL Fallback)]
+        J --> E
+        J --> F
+    end
+
+    subgraph OUT[交付与治理]
+        G --> K[风险卡与审核报告]
+        G --> L[复核 / 补件 / 电话核验]
+        K --> M[Web / REST / CLI / MCP]
+        L --> N[审计 / Trace / Eval / Metrics]
+        K --> N
+    end
+```
+
+主流程遵循清晰的职责边界：
+
+```text
+进件标准化 → 事实入库 → 特征与规则 → LLM 风险分析 → 证据质检
+           → Guardrail → 人工复核 / 补件 → 报告 → 审计与评测
+```
+
+<a id="quick-start"></a>
+
+## 快速开始
+
+### 1. 本地运行
+
+要求：Python 3.11+。Milvus 和真实 LLM 均为可选项，默认配置可直接用 JSONL RAG fallback 和确定性审核链路运行。
 
 ```powershell
+git clone https://github.com/StagoMax/credit-review-copilot.git
+cd credit-review-copilot
+
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -e .[dev]
+pip install -e ".[dev]"
+
 python scripts/build_knowledge_base.py
+uvicorn credit_review.api:app --host 127.0.0.1 --port 8010
+```
+
+打开以下地址：
+
+- 工作台：<http://127.0.0.1:8010>
+- POC 评测台：<http://127.0.0.1:8010/poc-tester>
+- OpenAPI：<http://127.0.0.1:8010/docs>
+
+### 2. Docker Compose
+
+一条命令启动应用、Milvus、etcd 和 MinIO：
+
+```bash
+docker compose -p credit-review-copilot up -d --build
+```
+
+### 3. 运行一个案例
+
+```powershell
+credit-review run --case data/synthetic_cases/case_income_mismatch.json
+```
+
+没有安装 console script 时可使用：
+
+```powershell
 python -m credit_review.cli run --case data/synthetic_cases/case_income_mismatch.json
-python -m credit_review.cli eval --cases data/synthetic_cases --output workspace/eval_report.json
-pytest
 ```
 
-如果暂时不安装依赖，核心 CLI 和测试仍尽量只依赖标准库运行；安装依赖后可启动 API：
-
-```powershell
-uvicorn credit_review.api:app --host 127.0.0.1 --port 8010
-```
-
-如果本机有 Docker/WSL Docker，可以一条命令启动 app + Milvus：
-
-```powershell
-wsl bash -lc "cd '/mnt/j/Project/信贷审核助手' && docker compose -p credit-review-copilot up -d --build"
-```
-
-启动后访问：
+运行产物保存在 `workspace/runs/<run_id>/`：
 
 ```text
-http://127.0.0.1:8010
+credit_review_facts.sqlite3   # 结构化事实与证据索引
+traces/run_state.json         # 完整状态、Agent 元数据与 Trace
+reports/report.md             # 审核报告草稿
 ```
 
-## 目录
+<details>
+<summary><strong>启用真实 LLM Agent</strong></summary>
 
-- `src/review_harness/`：通用证据驱动审核 harness。
-- `src/credit_review/`：信审 domain pack 和 CLI/API。
-- `data/synthetic_cases/`：合成信审材料包。
-- `data/imported_cases/`：从上游进件系统或材料文件导入后生成的标准 case。
-- `tests/`：harness 与信审流程测试。
-- `docs/`：项目规划、技术方案、数据方案、评测方案和 harness 设计。
-
-## 当前 MVP 能力
-
-- LangGraph-compatible harness：显式 state、节点顺序、trace event、artifact、guardrail。
-- LangGraph adapter：同一批节点可以编译为 LangGraph app。
-- Credit review domain pack：申请表、收入证明、银行流水、征信摘要、外部系统核验结果。
-- 风险识别：收入证明与工资流水不一致、贷前快进快出、征信负债压力、用途不匹配、电子票据/流水/身份等外部核验异常。
-- 证据链：每条风险绑定 `evidence_id`，报告引用证据原文。
-- 案件队列工作台：按案件状态筛选搜索，点击案件展示该案件最新历史记录，运行中在风险复核区显示节点流、转圈和计时。
-- 外部核验适配层：接收生产系统已有的身份二要素、流水验真、电子票据二维码、工商、司法、多头借贷等接口返回，不把 Copilot 重点放在重复 OCR/验真上。
-- 结构化事实层：每个 run 生成独立 SQLite fact store，保存案件、材料、字段、流水行、征信摘要、风险点和政策引用；schema 按 PostgreSQL 可迁移方式设计。
-- 受控 SQL 工具：workflow 通过 `CreditFactTools` 查询申请表、收入证明、工资流水统计、快进快出交易和证据原文，避免用 RAG 处理结构化事实。
-- OpenAI-compatible LLM Agents：配置 key/base URL 后，`risk_analysis_agent` 会基于事实层、证据链、baseline 风险和 RAG 政策输出结构化风险卡；`evidence_citation_critic_agent` 会检查风险描述是否被 evidence_id 和 policy_id 支撑；`report_agent` 会基于最终风险卡生成审核报告。未配置或失败时回退到 baseline/template/确定性证据校验并记录 fallback 原因。
-- Guardrails：风险必须有证据，报告不得包含自动审批结论。
-- Human review：高风险或证据不足触发人工复核请求，并生成补件任务、电话核验问题；人审确认、误报、补件、任务状态会追加到 JSONL 审计日志。
-- 进件导入适配器：支持标准 JSON、ZIP、CSV 流水、TXT/MD 摘要导入，统一转为 `credit_review_case_v2` 标准 case；持久化内容仅保留已去标识化审核事实和 `source_document_ref`，不保留原始文件名或全文材料；定位是接银行/消金已有进件系统，不是借款人上传端。
-- 补件闭环：风险点可转补件，工作台支持导入补件材料并生成补件版案件进入重审队列。
-- 生产批次控制：支持批次取消未开始任务、只重试失败任务、worker 心跳、provider RPM 粗粒度限流和批次成本摘要。
-- 治理中心：工作台将评测、审计、RAG 检索测试和系统运行指标从案件复核详情中拆出，集中展示风险识别 Precision/Recall、证据覆盖率、RAG Recall/MRR、LLM fallback 和 worker 指标。
-- POC 人审对比评测：治理页支持展示 10 个样例案件下人工基线与 Copilot 辅助的耗时、报告生成时间、风险召回、证据正确率、人审采纳率、RAG top-k 和失败修复前后指标；样例数据仅用于演示评测方法，不代表真实生产结论。
-- 轻量 RBAC/审计：Demo 通过请求头模拟 operator/role，案件导入、人审、批次、补件重审等关键动作写入 JSONL 审计日志。
-- Eval：输出 precision、recall、guardrail failures、trace event 数量、证据覆盖率、外部核验异常数、复核任务数、电话核验问题数。
-
-## API
-
-```powershell
-uvicorn credit_review.api:app --host 127.0.0.1 --port 8010
-```
-
-- `GET /`：直接打开审核工作台。
-- `GET /health`
-- `GET /cases`
-- `POST /cases/import`
-- `POST /cases/import/file`
-- `POST /cases/{case_id}/supplements`
-- `POST /cases/{case_id}/supplements/jobs`
-- `GET /policies`
-- `GET /rag/status`
-- `GET /rag/search?q=收入证明高于工资流水&tags=income,statement`
-- `GET /rag/eval`
-- `GET /llm/status`
-- `POST /runs/sample`
-- `POST /runs/{case_id}`
-- `POST /runs/{case_id}/jobs`
-- `GET /jobs/{job_id}`
-- `POST /jobs/{job_id}/cancel`
-- `POST /jobs/{job_id}/retry`
-- `GET /queue/status`
-- `POST /batches`
-- `GET /batches`
-- `GET /batches/{batch_id}`
-- `GET /batches/{batch_id}/jobs`
-- `POST /batches/{batch_id}/cancel`
-- `POST /batches/{batch_id}/retry-failed`
-- `GET /eval/summary`
-- `GET /eval/cases`
-- `GET /poc-eval/summary`
-- `POST /poc-eval/observations`
-- `GET /audit`
-- `GET /auth/session`
-- `GET /ops/metrics`
-- `GET /runs/{run_id}/facts`
-- `POST /runs/{run_id}/sql`
-- `GET /runs/{run_id}/evidence/{evidence_id}`
-- `GET /cases/{case_id}/history`
-- `GET /history`
-- `GET /history/{run_id}`
-- `GET /history/{run_id}/report`
-- `GET /history/{run_id}/json`
-- `POST /runs/{run_id}/risks/{risk_id}/review`
-- `POST /runs/{run_id}/review-tasks/{task_id}`
-
-当前工作台已在本地服务中可用：
-
-```text
-http://127.0.0.1:8010
-```
-
-## LLM Agent 配置
-
-默认不开启真实 LLM，避免误调用和测试不稳定。默认 API 模式是 `chat_completions`，适合大多数 OpenAI-compatible 服务：
-
-可以在项目根目录创建 `.env`，系统启动时会自动读取；真实系统环境变量优先级更高，不会被 `.env` 覆盖。
-
-`.env` 示例：
+默认不调用真实模型。项目根目录可创建 `.env`：
 
 ```env
 CREDIT_REVIEW_LLM_ENABLED=1
 CREDIT_REVIEW_LLM_API_KEY=your-api-key
-CREDIT_REVIEW_PSEUDONYMIZATION_KEY=store-a-random-secret-in-your-secret-manager
 CREDIT_REVIEW_LLM_BASE_URL=https://your-provider.example.com/v1
 CREDIT_REVIEW_LLM_MODEL=your-model-name
 CREDIT_REVIEW_LLM_API_MODE=chat_completions
+CREDIT_REVIEW_PSEUDONYMIZATION_KEY=store-a-random-secret-in-your-secret-manager
 ```
 
-也可以临时用 PowerShell 环境变量：
+也兼容 `OPENAI_API_KEY`、`OPENAI_BASE_URL` 和 `OPENAI_MODEL`。如使用 Responses API，可设置：
 
-```powershell
-$env:CREDIT_REVIEW_LLM_ENABLED="1"
-$env:CREDIT_REVIEW_LLM_API_KEY="your-api-key"
-$env:CREDIT_REVIEW_PSEUDONYMIZATION_KEY="a-random-secret-from-your-secret-manager"
-$env:CREDIT_REVIEW_LLM_BASE_URL="https://your-provider.example.com/v1"
-$env:CREDIT_REVIEW_LLM_MODEL="your-model-name"
-uvicorn credit_review.api:app --host 127.0.0.1 --port 8010
+```env
+CREDIT_REVIEW_LLM_API_MODE=responses
+CREDIT_REVIEW_LLM_REASONING_EFFORT=high
 ```
 
-`CREDIT_REVIEW_PSEUDONYMIZATION_KEY` 用于生成稳定假名。开发环境未设置时会使用进程内临时密钥并在案件隐私元数据中标记；生产环境必须通过密钥管理服务注入随机密钥，且不得与 LLM API Key 共用。
+模型路由支持 `cheap_first`、`balanced` 和 `strong_all`，也可分别配置风险分析、证据质检和报告生成模型。生产环境中，`CREDIT_REVIEW_PSEUDONYMIZATION_KEY` 必须来自密钥管理服务，且不得与 LLM API Key 共用。
 
-如果使用官方 OpenAI Responses API 或兼容 Responses API 的服务，并希望启用官方 reasoning effort，增加：
+</details>
 
-```powershell
-$env:CREDIT_REVIEW_LLM_API_MODE="responses"
-$env:CREDIT_REVIEW_LLM_REASONING_EFFORT="high"
-```
-
-兼容变量：
-
-- `OPENAI_API_KEY`
-- `OPENAI_BASE_URL`
-- `OPENAI_MODEL`
-
-`CREDIT_REVIEW_LLM_API_MODE` 支持 `chat_completions` 和 `responses`。只有 `responses` 模式会按官方格式发送 `reasoning: {"effort": "high"}`；`chat_completions` 模式不会发送 `reasoning_effort`，避免严格兼容服务报未知参数。
-
-`CREDIT_REVIEW_LLM_REASONING_EFFORT` 是可选项，支持 `none`、`minimal`、`low`、`medium`、`high`、`xhigh`，也支持中文别名 `无`、`低`、`中`、`高`、`超高`。不是所有模型都支持所有档位；如果服务报参数不支持，删掉这一行或改成服务支持的档位。
-
-工作台右侧 `LLM 状态` 可查看是否启用；运行案例后 `报告` 页会显示 `llm_report_generation.used`、模型名和 fallback 原因。
-
-运行案例后还可以点击 `风险Agent`，查看：
-
-- `llm_risk_analysis.used`
-- `fallback_used`
-- LLM 输出的候选风险数
-- merge 后 accepted/rejected 数
-- 最终风险卡的来源是否包含 `llm_risk_analysis_agent`
-
-点击 `证据Critic` 可以查看：
-
-- 每条风险的 `evidence_grounded`
-- `policy_grounded`
-- `unsupported_claims`
-- `needs_human_review`
-- 质检智能体的 `critic_comment`
-
-## 数据规模
-
-- `data/synthetic_cases/`：35 个合成案例，用于测试流程和演示案件队列；包括正常、收入不一致、贷前快进快出、征信负债压力、用途不匹配、外部票据核验异常、系统核验通过但业务逻辑可疑和组合风险。
-- `data/knowledge_sources/`：26 个知识源，包括公开监管摘要、征信解读摘要、公开产品材料归纳和明确标注的 synthetic SOP。
-- `data/rag_corpus/credit_policy_corpus.jsonl`：由脚本构建的 194 个 RAG chunks，覆盖个人贷款、流动资金贷款、小微经营、消费金融、固定资产贷款、征信合规、申请受理、材料清单、收入核验、流水异常、用途核验、反欺诈、电话核验、资产担保、贷后预警、报告规范和 RAG 治理。
-- `data/rag_corpus/build_report.json`：知识库构建质量报告，包含来源数、chunk 数、去重数、chunk 长度、缺失元数据和标签分布。
-- `data/rag_corpus/rag_benchmark.json`：RAG 性能与质量评测报告，包含 embedding 吞吐、Milvus 向量召回延迟、reranker 延迟、端到端延迟和检索准确率。
-- `data/rag_eval/credit_retrieval_eval.json`：RAG 检索评测问题。
-- `data/rag_eval/risk_signal_policy_eval.json`：结构化风险信号到政策引用的评测集，用于验证 `risk_code/rule_id/feature_values` 驱动的 RAG 是否优于纯文本检索基线。
-- `data/domain_packs/credit_review/domain.yaml`：信审 domain pack manifest。
-- `workspace/runs/<run_id>/credit_review_facts.sqlite3`：单次审核运行的结构化事实库，可用于受控 SQL 查询、证据回查、风险复盘和后续迁移 PostgreSQL。
-- `workspace/runs/<run_id>/traces/run_state.json`：完整审核状态快照，包含风险卡、证据、policy refs、agent metadata、guardrail、人审请求和 trace。
-- `workspace/runs/<run_id>/reports/report.md`：该次运行生成的审核报告。
-- `workspace/runs/run_index.json`：最近运行索引，供工作台 `历史` 按钮回看。
-
-重建知识库：
-
-```powershell
-python scripts/build_knowledge_base.py
-python scripts/build_milvus_index.py
-python scripts/evaluate_retrieval.py
-python scripts/evaluate_risk_signal_rag.py
-python scripts/benchmark_rag.py
-python -m credit_review.cli poc-eval --output workspace/poc_eval_report.json
-```
-
-## Milvus RAG
-
-RAG 的源文档和切片仍保存在 `data/knowledge_sources/` 与 `data/rag_corpus/credit_policy_corpus.jsonl`，Milvus 负责向量索引和检索存储。这里的 RAG 定位是规模化政策、制度、审核口径、培训材料和质检案例的“政策记忆与引用层”；案件字段、流水交易、征信摘要、规则命中和人工反馈等结构化事实应进入 PostgreSQL/SQL 工具，不用 RAG 替代数据库查询。
-
-小规模 Demo 或单产品场景可以把核心口径作为 policy pack 直接放进上下文；当政策库扩大到多产品、多地区、多版本、多来源时，再由 Milvus RAG 做召回、重排、引用和版本追踪。
-
-当前检索链路：
-
-```text
-source registry -> markdown cleaning -> heading/sentence chunking
--> content hash dedup -> metadata/tag reason enrichment
--> BGE sentence-transformers embedding
--> Milvus vector index
--> vector topK + tag/keyword hybrid rank features
--> cross-encoder reranker
--> fused final rank score
--> policy citation explanation
-```
-
-Windows 下 `milvus-lite` 不可用，因此本项目默认连接真实 Milvus 服务：
+<details>
+<summary><strong>启用 Milvus RAG</strong></summary>
 
 ```powershell
 docker compose -f docker-compose.milvus.yml up -d
+python scripts/build_knowledge_base.py
 python scripts/build_milvus_index.py
 ```
 
-如果使用当前这台机器的 WSL Docker，可以直接运行：
+默认 embedding 为 `BAAI/bge-small-zh-v1.5`，默认 reranker 为 `BAAI/bge-reranker-base`。Milvus 未启动时，系统自动使用本地 JSONL corpus；`GET /rag/status` 会返回当前后端、模型、融合权重和 fallback 原因。
+
+RAG 的职责是检索政策、制度、审核口径和质检知识，不替代案件事实数据库。详细设计见 [RAG 升级说明](docs/RAG_UPGRADE.md)。
+
+</details>
+
+<a id="mcp"></a>
+
+## MCP Server
+
+项目提供面向 OpenTopia Flow 的 MCP Server，只负责读取案件和执行无隐藏运行状态的确定性审核步骤。Flow Agent 负责步骤编排、知识检索、证据质检和报告生成。
 
 ```powershell
-.\scripts\start_milvus_wsl.ps1
+credit-review-mcp --transport stdio
 ```
 
-启动后可检查：
+也可以启动 Streamable HTTP：
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8010/rag/status
+credit-review-mcp --transport streamable-http --host 127.0.0.1 --port 8011
 ```
 
-当前机器如果没有 Docker，可以连接远程 Milvus：
+当前 Connection 工具只有：
+
+- 案件读取：`list_cases`、`get_credit_case`
+- 事实准备：`prepare_credit_facts`
+- 确定性审核：`verify_credit_sources`、`analyze_credit_cashflow`、`evaluate_credit_consistency`、`plan_credit_review_actions`
+
+MCP 不再发布整案运行、运行历史、SQL、项目内 RAG 或报告读取接口。完整 Connection 配置和数据边界见 [MCP Server 文档](docs/MCP_SERVER.md)。
+
+## 评测与质量保障
 
 ```powershell
-$env:MILVUS_URI="http://your-milvus-host:19530"
-$env:MILVUS_COLLECTION="credit_policy_chunks"
-python scripts/build_milvus_index.py
+# 单元与集成测试
+pytest
+
+# 35 个合成案例的审核评测
+credit-review eval --cases data/synthetic_cases --output workspace/eval_report.json
+
+# 结构化风险信号到政策引用的 RAG 评测
+credit-review rag-eval --output data/rag_corpus/risk_signal_rag_eval.json
+
+# 人工基线与 Copilot 辅助的 POC 对比摘要
+credit-review poc-eval --output workspace/poc_eval_report.json
 ```
 
-未启动 Milvus 时，系统会在 `/rag/status` 显示 `jsonl_fallback`，用于本地开发和测试；生产/正式演示应启动 Milvus 并看到 `active_backend=milvus`。
+治理页集中展示风险识别 Precision / Recall、证据覆盖率、RAG Recall / MRR、LLM fallback、Worker 心跳、并发、限流和批次成本摘要。
 
-默认 embedding 使用 `BAAI/bge-small-zh-v1.5`，维度 512。当前 reranker 已启用 `BAAI/bge-reranker-base`；如果本地权重不可用，会启用已缓存的 `cross-encoder/ms-marco-MiniLM-L2-v2` 作为可运行神经重排兜底，最后才 fallback 到 metadata/lexical reranker。`/rag/status` 会显示当前 reranker、候选模型、融合权重和 `fallback_reason`。
+> [!NOTE]
+> 仓库内评测使用合成案例和演示观测，仅用于验证方法、接口与工程链路，不代表真实生产效果或信贷业务结论。
 
-当前本机 CPU benchmark：BGE embedding 约 21.61 docs/s；Milvus 向量召回 P50 约 50.58ms；BGE reranker 对 40 个候选约 7.89s；端到端 RAG P50 约 7.03s。这个结果说明 Demo 的主要瓶颈在 CPU cross-encoder rerank，生产化应改为 GPU/ONNX rerank 服务、减少候选数或异步缓存。
+## 项目结构
 
-RAG 升级细节见 [docs/RAG_UPGRADE.md](docs/RAG_UPGRADE.md)。
+```text
+credit-review-copilot/
+├── src/review_harness/       # 通用审核 Harness、Runner、Guardrail、LangGraph 适配
+├── src/credit_review/        # 信审 Domain Pack、API、Agent、RAG、MCP、工作台
+├── data/synthetic_cases/     # 35 个带风险真值的合成案例
+├── data/knowledge_sources/   # 监管摘要、公开材料与明确标注的 Synthetic SOP
+├── data/rag_corpus/          # 构建后的政策切片与 Benchmark
+├── data/domain_packs/        # 信审领域 Manifest 与策略分类
+├── scripts/                  # 知识库构建、索引、检索评测与 Benchmark
+├── tests/                    # 单元测试与端到端流程测试
+├── docs/                     # 产品、架构、数据、评测和生产化设计
+└── workspace/                # 本地运行产物、队列数据库和模型缓存
+```
 
-## 说明
+<a id="docs"></a>
 
-当前版本先用合成结构化材料和进件导入适配器验证 harness 与信审 workflow。OCR/PDF 扫描件识别不作为主线，真实生产中通常由影像/OCR/验真平台返回结构化结果，Copilot 重点处理跨材料一致性、风险解释、证据引用、政策匹配、人审补件闭环和批量运行治理。
+## 文档导航
 
-## 生产化补充
+| 文档 | 内容 |
+| --- | --- |
+| [产品需求](docs/PRD.md) | 业务目标、用户、流程与功能边界 |
+| [技术设计](docs/TECHNICAL_DESIGN.md) | 系统分层、数据流与服务职责 |
+| [Harness 设计](docs/HARNESS_DESIGN.md) | 通用审核 Harness 的抽象与运行模型 |
+| [规则 / RAG / LLM 边界](docs/RULE_RAG_LLM_BOUNDARY.md) | 三类能力的职责划分与组合方式 |
+| [MCP Server](docs/MCP_SERVER.md) | Flow Tools、OAuth、事件触发与安全限制 |
+| [OpenTopia Flow 全链路测试](docs/OPENTOPIA_FLOW_SENDER.md) | OAuth Connection、手工建 Flow 与案件事件发送 |
+| [RAG 升级](docs/RAG_UPGRADE.md) | Milvus、Embedding、Reranker 与检索链路 |
+| [生产批处理](docs/PRODUCTION_BATCHING.md) | 队列、批次、限流、成本和模型路由 |
+| [评测计划](docs/EVAL_PLAN.md) | 风险、证据、检索与 Guardrail 评测 |
+| [实施状态](docs/IMPLEMENTATION_STATUS.md) | 已落地能力、明确不做项与生产替换路径 |
+| [技术问答](docs/TECHNICAL_QA.md) | 关键架构决策与常见问题 |
 
-当前版本已经补齐持久化批量审核队列、后台 worker、批次工作台、失败任务重试、批次取消、运行事件流、worker 心跳、粗粒度 provider RPM 限流、成本摘要和 agent-aware 模型路由。批量任务默认落盘到 `workspace/jobs/review_jobs.sqlite3`，可通过 `CREDIT_REVIEW_WORKER_CONCURRENCY` 调整并发，通过 `CREDIT_REVIEW_PROVIDER_RPM` 控制每分钟启动任务数。
+## 安全与使用边界
 
-新增 API 包括：
+- 仅使用合成或已合法授权、已去标识化的数据进行开发和演示。
+- 不要把真实客户材料、身份信息、征信报告、API Key 或生产密钥提交到仓库。
+- Demo RBAC、SQLite 队列和 JSONL 审计适用于本地验证；生产环境应替换为企业 IAM、数据库、对象存储、密钥管理与集中审计设施。
+- OCR、电子票据验真、身份二要素、工商、司法和多头借贷能力在本项目中是上游适配层，不重复建设专业平台。
+- 本项目不构成信贷政策、法律、合规或自动化审批建议。
 
-- `GET /queue/status`
-- `POST /batches`
-- `GET /batches`
-- `GET /batches/{batch_id}`
-- `GET /batches/{batch_id}/jobs`
-- `POST /jobs/{job_id}/retry`
-- `POST /jobs/{job_id}/cancel`
-- `POST /batches/{batch_id}/cancel`
-- `POST /batches/{batch_id}/retry-failed`
+<a id="roadmap"></a>
 
-模型路由支持 `cheap_first`、`balanced`、`strong_all` 三种 profile，并支持 `CREDIT_REVIEW_LLM_RISK_MODEL`、`CREDIT_REVIEW_LLM_CRITIC_MODEL`、`CREDIT_REVIEW_LLM_REPORT_MODEL` 分别覆盖风险分析、证据质检和报告生成 agent。
+## 路线图
 
-详细设计见 [docs/PRODUCTION_BATCHING.md](docs/PRODUCTION_BATCHING.md)。
+- [x] 证据驱动审核 Harness 与信审 Domain Pack
+- [x] Web 工作台、REST API、CLI 与运行历史
+- [x] 结构化事实层、受控 SQL 与证据回查
+- [x] LLM 风险分析、证据 Critic、报告 Agent 与确定性降级
+- [x] Milvus RAG、混合检索、Reranker 与离线评测
+- [x] 人工复核、补件重审、批次队列、审计与治理中心
+- [x] MCP Tools、OAuth、事件触发、stdio 与 Streamable HTTP
+- [ ] PostgreSQL / 对象存储 / 企业 IAM 生产适配
+- [ ] GPU 或 ONNX Reranker 服务与跨请求缓存
+- [ ] 多产品、多地区、多版本政策治理与灰度发布
+- [ ] 真实人工质检标签闭环与持续评测流水线
+
+进度与取舍详见 [实施状态](docs/IMPLEMENTATION_STATUS.md) 和 [Roadmap](docs/ROADMAP.md)。
+
+## 参与贡献
+
+Issue、功能建议和 Pull Request 都欢迎。提交前请：
+
+1. 保持 Harness 与 `credit_review` Domain Pack 的职责边界。
+2. 为新增行为补充或更新测试。
+3. 运行 `pytest` 并确保 `git diff --check` 通过。
+4. 不提交真实信贷材料、个人敏感信息、密钥或本地运行产物。
+
+如需讨论设计，请在 [GitHub Issues](https://github.com/StagoMax/credit-review-copilot/issues) 中说明使用场景、预期行为和安全边界。
+
+## License
+
+本项目基于 [MIT License](LICENSE) 开源。
+
+---
+
+<div align="center">
+  <sub>Built for evidence-grounded, human-in-the-loop credit review.</sub>
+</div>
