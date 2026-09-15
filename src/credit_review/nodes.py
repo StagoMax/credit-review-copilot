@@ -283,7 +283,7 @@ def intake_documents(state: ReviewState) -> ReviewState:
     return state
 
 
-def parse_documents(state: ReviewState) -> ReviewState:
+def parse_documents(state: ReviewState, *, persist: bool = True) -> ReviewState:
     for document in state.documents:
         fields = document.get("fields") or {}
         for field_name, value in fields.items():
@@ -321,11 +321,12 @@ def parse_documents(state: ReviewState) -> ReviewState:
                     )
                 )
     state.add_artifact("evidence_spans", "json", "parse_documents", [e.evidence_id for e in state.evidence_spans])
-    _persist_fact_store(state, produced_by="parse_documents")
+    if persist:
+        _persist_fact_store(state, produced_by="parse_documents")
     return state
 
 
-def extract_facts(state: ReviewState) -> ReviewState:
+def extract_facts(state: ReviewState, *, persist: bool = True) -> ReviewState:
     application = _doc(state, "loan_application") or {}
     income = _doc(state, "income_proof") or {}
     credit = _doc(state, "credit_summary") or {}
@@ -341,11 +342,16 @@ def extract_facts(state: ReviewState) -> ReviewState:
     }
     state.extracted_facts.update(facts)
     state.add_artifact("extracted_facts", "json", "extract_facts", facts)
-    _persist_fact_store(state, produced_by="extract_facts")
+    if persist:
+        _persist_fact_store(state, produced_by="extract_facts")
     return state
 
 
-def analyze_external_verifications(state: ReviewState) -> ReviewState:
+def analyze_external_verifications(
+    state: ReviewState,
+    *,
+    persist: bool = True,
+) -> ReviewState:
     checks = state.extracted_facts.get("external_verifications") or _external_verification_checks(state)
     evidence_by_check_id = {
         str(ev.parsed_value.get("check_id")): ev.evidence_id
@@ -412,11 +418,16 @@ def analyze_external_verifications(state: ReviewState) -> ReviewState:
                 },
             )
         )
-    _persist_fact_store(state, produced_by="analyze_external_verifications")
+    if persist:
+        _persist_fact_store(state, produced_by="analyze_external_verifications")
     return state
 
 
-def analyze_bank_statement(state: ReviewState) -> ReviewState:
+def analyze_bank_statement(
+    state: ReviewState,
+    *,
+    persist: bool = True,
+) -> ReviewState:
     transactions = state.extracted_facts.get("statement_transactions", [])
     salary_keywords = ["工资", "薪资", "薪酬", "代发", "劳务报酬", "奖金"]
     salary_txns = [
@@ -449,15 +460,60 @@ def analyze_bank_statement(state: ReviewState) -> ReviewState:
             cp: len(items) for cp, items in incoming_by_counterparty.items() if len(items) >= 2
         },
     }
-    fact_tools = _fact_tools(state)
-    sql_salary_stats = fact_tools.salary_stats()
-    sql_short_turnarounds = fact_tools.fast_in_fast_out()
-    if sql_salary_stats.get("salary_count"):
-        metrics["salary_avg"] = sql_salary_stats["salary_avg"]
-        metrics["salary_count"] = sql_salary_stats["salary_count"]
+    if persist:
+        fact_tools = _fact_tools(state)
+        salary_stats = fact_tools.salary_stats()
+        fast_in_fast_out = fact_tools.fast_in_fast_out()
+    else:
+        salary_amounts = [float(txn["amount"]) for txn in salary_txns]
+        salary_by_counterparty: dict[str, list[dict[str, Any]]] = {}
+        for txn in salary_txns:
+            salary_by_counterparty.setdefault(str(txn.get("counterparty")), []).append(txn)
+        salary_stats = {
+            "salary_count": len(salary_amounts),
+            "salary_avg": salary_avg,
+            "salary_min": min(salary_amounts) if salary_amounts else None,
+            "salary_max": max(salary_amounts) if salary_amounts else None,
+            "counterparties": [
+                {
+                    "counterparty": counterparty,
+                    "txn_count": len(items),
+                    "avg_amount": round(
+                        mean(float(item["amount"]) for item in items),
+                        2,
+                    ),
+                }
+                for counterparty, items in salary_by_counterparty.items()
+            ],
+        }
+        evidence_by_row = {
+            item.table_row: item.evidence_id
+            for item in state.evidence_spans
+            if item.document_type == "bank_statement"
+        }
+        fast_in_fast_out = [
+            {
+                "row_in": row_in,
+                "row_out": row_out,
+                "counterparty": txn_in.get("counterparty"),
+                "amount_in": float(txn_in.get("amount", 0)),
+                "amount_out": float(txn_out.get("amount", 0)),
+                "date_in": txn_in.get("date"),
+                "date_out": txn_out.get("date"),
+                "evidence_ids": [
+                    evidence_by_row[row]
+                    for row in (row_in, row_out)
+                    if row in evidence_by_row
+                ],
+            }
+            for row_in, row_out, txn_in, txn_out in short_turnarounds
+        ]
+    if salary_stats.get("salary_count"):
+        metrics["salary_avg"] = salary_stats["salary_avg"]
+        metrics["salary_count"] = salary_stats["salary_count"]
     metrics["fact_tool_checks"] = {
-        "salary_stats": sql_salary_stats,
-        "fast_in_fast_out": sql_short_turnarounds,
+        "salary_stats": salary_stats,
+        "fast_in_fast_out": fast_in_fast_out,
     }
     state.extracted_facts["statement_metrics"] = metrics
     state.add_artifact("statement_metrics", "json", "analyze_bank_statement", metrics)
@@ -497,13 +553,49 @@ def analyze_bank_statement(state: ReviewState) -> ReviewState:
                 },
             )
         )
-    _persist_fact_store(state, produced_by="analyze_bank_statement")
+    if persist:
+        _persist_fact_store(state, produced_by="analyze_bank_statement")
     return state
 
 
-def cross_document_consistency(state: ReviewState) -> ReviewState:
-    fact_tools = _fact_tools(state)
-    structured_facts = fact_tools.case_facts()
+def _in_memory_case_facts(state: ReviewState) -> dict[str, Any]:
+    def fields_for(document_type: str) -> dict[str, Any]:
+        document = _doc(state, document_type) or {}
+        fields = dict(document.get("fields") or {})
+        document_id = document.get("document_id")
+        fields["_evidence"] = {
+            item.text_excerpt.split(":", 1)[0]: item.evidence_id
+            for item in state.evidence_spans
+            if item.document_id == document_id
+            and item.table_row is None
+            and ":" in item.text_excerpt
+        }
+        return fields
+
+    metrics = state.extracted_facts.get("statement_metrics", {})
+    checks = metrics.get("fact_tool_checks", {})
+    return {
+        "application": fields_for("loan_application"),
+        "income_proof": fields_for("income_proof"),
+        "credit_summary": fields_for("credit_summary"),
+        "salary_stats": checks.get("salary_stats", {}),
+        "fast_in_fast_out": checks.get("fast_in_fast_out", []),
+        "external_verifications": state.extracted_facts.get(
+            "external_verifications", []
+        ),
+        "review_tasks": state.extracted_facts.get("review_tasks", []),
+    }
+
+
+def cross_document_consistency(
+    state: ReviewState,
+    *,
+    persist: bool = True,
+) -> ReviewState:
+    if persist:
+        structured_facts = _fact_tools(state).case_facts()
+    else:
+        structured_facts = _in_memory_case_facts(state)
     state.extracted_facts["structured_fact_snapshot"] = structured_facts
     state.add_artifact("structured_fact_snapshot", "json", "cross_document_consistency", structured_facts)
 
@@ -632,7 +724,8 @@ def cross_document_consistency(state: ReviewState) -> ReviewState:
                 )
             )
     state.add_artifact("risk_candidates", "json", "cross_document_consistency", [r.category for r in state.risk_candidates])
-    _persist_fact_store(state, produced_by="cross_document_consistency")
+    if persist:
+        _persist_fact_store(state, produced_by="cross_document_consistency")
     return state
 
 
@@ -717,7 +810,7 @@ def risk_critic(state: ReviewState) -> ReviewState:
     return state
 
 
-def plan_review_tasks(state: ReviewState) -> ReviewState:
+def plan_review_tasks(state: ReviewState, *, persist: bool = True) -> ReviewState:
     verifications = state.extracted_facts.get("external_verification_summary") or {}
     all_external_passed = bool(verifications.get("all_passed"))
     has_business_risks = any(
@@ -768,7 +861,8 @@ def plan_review_tasks(state: ReviewState) -> ReviewState:
                 target_ids=target_ids,
             )
         )
-    _persist_fact_store(state, produced_by="review_task_planner")
+    if persist:
+        _persist_fact_store(state, produced_by="review_task_planner")
     return state
 
 

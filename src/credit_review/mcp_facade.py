@@ -6,6 +6,13 @@ from typing import Any
 
 from .domain import build_runner
 from .fact_tools import CreditFactTools
+from .flow_actions import (
+    analyze_credit_cashflow,
+    evaluate_credit_consistency,
+    plan_credit_review_actions,
+    prepare_credit_facts,
+    verify_credit_sources,
+)
 from .policies import list_policies, retrieval_backend_status, retrieve_policies
 from .privacy import deidentify_case
 from .run_history import get_run_record, list_run_records, load_run_report, load_run_state, save_run_record
@@ -46,9 +53,29 @@ class CreditReviewMcpFacade:
     def run_case(self, case_id: str | None = None) -> dict[str, Any]:
         return self._run_case(case_id, knowledge_mode="legacy")
 
-    def run_case_for_external_sag(self, case_id: str | None = None) -> dict[str, Any]:
-        """Run structured review stages without this project's policy RAG."""
-        return self._run_case(case_id, knowledge_mode="external_sag")
+    def get_credit_case(self, case_id: str | None = None) -> dict[str, Any]:
+        """Read one complete case without starting a workflow."""
+        case = self.load_case(case_id)
+        return {
+            "case_id": case["case_id"],
+            "source": "data/synthetic_cases",
+            "case": case,
+        }
+
+    def prepare_credit_facts(self, case: dict[str, Any]) -> dict[str, Any]:
+        return prepare_credit_facts(case)
+
+    def verify_credit_sources(self, review_context: dict[str, Any]) -> dict[str, Any]:
+        return verify_credit_sources(review_context)
+
+    def analyze_credit_cashflow(self, review_context: dict[str, Any]) -> dict[str, Any]:
+        return analyze_credit_cashflow(review_context)
+
+    def evaluate_credit_consistency(self, review_context: dict[str, Any]) -> dict[str, Any]:
+        return evaluate_credit_consistency(review_context)
+
+    def plan_credit_review_actions(self, review_context: dict[str, Any]) -> dict[str, Any]:
+        return plan_credit_review_actions(review_context)
 
     def _run_case(self, case_id: str | None, *, knowledge_mode: str) -> dict[str, Any]:
         case = self.load_case(case_id)

@@ -52,24 +52,59 @@ def test_mcp_facade_policy_search_and_server_factory(tmp_path, monkeypatch):
     assert search_result["results"]
     assert search_result["backend"]["active_backend"] in {"milvus", "jsonl_fallback"}
 
-    server = create_mcp_server(workspace_root=tmp_path)
+    server = create_mcp_server()
     assert server is not None
+    assert set(server._tool_manager._tools) == {
+        "list_cases",
+        "get_credit_case",
+        "prepare_credit_facts",
+        "verify_credit_sources",
+        "analyze_credit_cashflow",
+        "evaluate_credit_consistency",
+        "plan_credit_review_actions",
+    }
+    tool = server._tool_manager.get_tool("get_credit_case")
+    trigger = tool.meta["ai.opentopia/eventTriggers"][0]
+    assert trigger["id"] == "case.submitted"
+    assert trigger["payloadSchema"]["required"] == ["案件编号", "载荷引用"]
+    loader = trigger["suggestedContextLoaders"][0]
+    assert loader["toolName"] == "get_credit_case"
+    assert loader["arguments"]["case_id"] == {"fromEvent": "/案件编号"}
+    assert loader["result"]["select"] == "/case"
+    assert loader["result"]["writeTo"] == "/case"
+    assert tool.annotations.readOnlyHint is True
+    assert tool.annotations.destructiveHint is False
+    assert server._tool_manager.get_tool("prepare_credit_facts") is not None
+    assert server._tool_manager.get_tool("verify_credit_sources") is not None
+    assert server._tool_manager.get_tool("analyze_credit_cashflow") is not None
+    assert server._tool_manager.get_tool("evaluate_credit_consistency") is not None
+    assert server._tool_manager.get_tool("plan_credit_review_actions") is not None
 
 
-def test_external_sag_run_does_not_call_legacy_policy_retrieval(tmp_path, monkeypatch):
+def test_flow_owned_actions_cover_credit_review_without_a_hidden_run(
+    tmp_path,
+    monkeypatch,
+):
     def fail_if_called(*_args, **_kwargs):
-        raise AssertionError("legacy policy retrieval must not be called")
+        raise AssertionError("standalone Harness must not be called")
 
-    monkeypatch.setattr("credit_review.nodes.retrieve_policies", fail_if_called)
+    monkeypatch.setattr("credit_review.mcp_facade.build_runner", fail_if_called)
     facade = CreditReviewMcpFacade(workspace_root=tmp_path)
+    loaded = facade.get_credit_case("case_income_mismatch")
+    prepared = facade.prepare_credit_facts(loaded["case"])
+    verified = facade.verify_credit_sources(prepared["review_context"])
+    cashflow = facade.analyze_credit_cashflow(verified["review_context"])
+    evaluated = facade.evaluate_credit_consistency(cashflow["review_context"])
+    planned = facade.plan_credit_review_actions(evaluated["review_context"])
 
-    summary = facade.run_case_for_external_sag("sample")
-    state = facade.get_run_state(summary["run_id"])
-
-    assert summary["knowledge_mode"] == "external_sag"
-    assert summary["policy_search_plan"]
-    assert state["policy_refs"] == []
-    assert any(
-        event["node_name"] == "external_sag_handoff"
-        for event in state["trace_events"]
-    )
+    categories = {item["category"] for item in evaluated["risk_findings"]}
+    assert loaded["case_id"] == "case_income_mismatch"
+    assert prepared["material_completeness"]["missing"] == []
+    assert verified["external_verification_summary"]["check_count"] == 4
+    assert cashflow["statement_metrics"]["salary_count"] == 6
+    assert {"income_consistency", "cashflow_anomaly", "credit_pressure"} <= categories
+    assert evaluated["external_knowledge_queries"]
+    assert planned["review_tasks"]
+    assert "run_id" not in evaluated
+    assert "report" not in evaluated
+    assert list(tmp_path.iterdir()) == []

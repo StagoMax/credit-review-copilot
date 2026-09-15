@@ -77,9 +77,7 @@ def serve_mcp(args: argparse.Namespace) -> int:
     from .mcp_server import create_mcp_server
 
     server = create_mcp_server(
-        workspace_root=args.workspace,
         case_dir=args.case_dir,
-        enable_sql=not args.disable_sql,
         host=args.host,
         port=args.port,
     )
@@ -109,12 +107,10 @@ def main(argv: list[str] | None = None) -> int:
     poc_eval_parser.add_argument("--no-sample", action="store_true", help="Exclude bundled POC sample observations.")
     poc_eval_parser.set_defaults(func=eval_poc)
     mcp_parser = sub.add_parser("mcp", help="Serve structured credit review facts through MCP.")
-    mcp_parser.add_argument("--workspace", default="workspace/runs", help="Run history workspace root.")
     mcp_parser.add_argument("--case-dir", default="data/synthetic_cases", help="Synthetic case JSON directory.")
     mcp_parser.add_argument("--transport", choices=["stdio", "sse", "streamable-http"], default="stdio")
     mcp_parser.add_argument("--host", default="127.0.0.1", help="Host for HTTP transports.")
     mcp_parser.add_argument("--port", type=int, default=8011, help="Port for HTTP transports.")
-    mcp_parser.add_argument("--disable-sql", action="store_true", help="Do not expose run_readonly_sql.")
     mcp_parser.set_defaults(func=serve_mcp)
     args = parser.parse_args(argv)
     return args.func(args)
