@@ -9,7 +9,8 @@ from uuid import uuid4
 
 try:
     from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-    from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+    from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
+    from fastapi.staticfiles import StaticFiles
 except ImportError:  # pragma: no cover
     FastAPI = None  # type: ignore
 from pydantic import BaseModel, ConfigDict
@@ -21,6 +22,7 @@ from .domain import build_runner
 from .fact_tools import CreditFactTools
 from .feedback import append_feedback, apply_feedback_overlay, list_feedback
 from .llm_client import load_llm_config
+from .opentopia_events import OpenTopiaEventError, OpenTopiaEventPublisher
 from .policies import list_policies, retrieval_backend_status, retrieve_policies
 from .poc_eval import record_observation, summarize_poc_eval
 from .privacy import deidentify_case
@@ -31,6 +33,7 @@ from .serialization import to_plain
 
 CASE_DIR = Path("data/synthetic_cases")
 CASE_DIRS = [CASE_DIR, IMPORTED_CASE_DIR]
+WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 MAX_TRACKED_RUNS = 50
 MAX_TRACKED_JOBS = 50
 RUN_FACT_INDEX: dict[str, dict[str, str]] = {}
@@ -104,6 +107,8 @@ else:
         yield
 
     app = FastAPI(title="Credit Review Copilot", lifespan=lifespan)
+    if WEB_DIR.exists():
+        app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
@@ -112,6 +117,10 @@ else:
     @app.get("/poc-tester", response_class=HTMLResponse)
     def poc_tester() -> str:
         return _load_poc_tester_html()
+
+    @app.get("/opentopia-flow")
+    def opentopia_flow_test():
+        return FileResponse(WEB_DIR / "opentopia_flow_test.html")
 
     @app.get("/health")
     def health() -> dict:
@@ -137,6 +146,46 @@ else:
     @app.get("/cases/{case_id}")
     def get_case(case_id: str) -> dict:
         return _load_case(case_id)
+
+    @app.get("/api/opentopia-flow/status")
+    def opentopia_flow_status() -> dict:
+        return OpenTopiaEventPublisher().status()
+
+    @app.post("/api/opentopia-flow/preview")
+    def preview_opentopia_flow_event(payload: dict) -> dict:
+        case_id, idempotency_key = _opentopia_dispatch_input(payload)
+        try:
+            return OpenTopiaEventPublisher().preview(
+                _load_case(case_id), idempotency_key=idempotency_key
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/opentopia-flow/dispatch")
+    def dispatch_opentopia_flow_event(payload: dict) -> dict:
+        case_id, idempotency_key = _opentopia_dispatch_input(payload)
+        try:
+            return OpenTopiaEventPublisher().dispatch(
+                _load_case(case_id), idempotency_key=idempotency_key
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except OpenTopiaEventError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    @app.get("/api/opentopia-flow/runs/{run_id}")
+    def get_opentopia_flow_run(run_id: str) -> dict:
+        raise HTTPException(
+            status_code=410,
+            detail="运行结果由 OpenTopia 保存，请在 OpenTopia 的运行记录中查看。",
+        )
+
+    @app.get("/api/opentopia-flow/cases/{flow_case_id}")
+    def get_opentopia_flow_case(flow_case_id: str) -> dict:
+        raise HTTPException(
+            status_code=410,
+            detail="Flow Case 由 OpenTopia 保存，请在 OpenTopia 的运行记录中查看。",
+        )
 
     @app.post("/cases/import")
     def import_case(request: CaseImportRequest) -> dict:
@@ -570,6 +619,22 @@ else:
     @app.get("/ops/metrics")
     def ops_metrics() -> dict:
         return _ops_metrics()
+
+
+def _opentopia_dispatch_input(payload: dict) -> tuple[str, str]:
+    case_id = str(payload.get("caseId") or "").strip()
+    idempotency_key = str(payload.get("idempotencyKey") or "").strip()
+    missing = [
+        name
+        for name, value in (
+            ("caseId", case_id),
+            ("idempotencyKey", idempotency_key),
+        )
+        if not value
+    ]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"missing fields: {', '.join(missing)}")
+    return case_id, idempotency_key
 
 
 def _load_case(case_id: str) -> dict:

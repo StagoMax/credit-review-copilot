@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>信贷案件 · OpenTopia Flow 发送台</title>
+    <link rel="stylesheet" href="/static/opentopia_flow_test.css?v=2" />
+  </head>
+  <body
+    class="domain-credit"
+    data-case-endpoint="/cases"
+    data-domain="credit_review"
+  >
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 10h18"/><path d="M5 6h14l2 4H3l2-4Z"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 18h18M2 22h20"/></svg>
+        </span>
+        <span><strong>信贷审核助手</strong><small>OpenTopia Flow 发送台</small></span>
+      </a>
+      <a class="text-link" href="/">返回审核工作台</a>
+    </header>
+
+    <main id="main-content" class="page-shell">
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <span class="eyebrow">独立业务入口</span>
+          <h1 id="page-title">从信贷案件库发送一条真实 Flow 事件</h1>
+          <p>案件已经从本项目的合成案件目录载入。页面只发送案件编号与摘要，完整材料由 Flow Agent 通过绑定的 MCP Connection 读取。</p>
+        </div>
+        <button id="refreshStatus" class="button button-secondary" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.5-2.6L20 9M4 15l2.4 2.6A7 7 0 0 0 17.9 15"/></svg>
+          刷新链路
+        </button>
+      </section>
+
+      <section class="chain-card" aria-labelledby="chain-title">
+        <header class="section-heading">
+          <div><span class="section-kicker">Connection 链路</span><h2 id="chain-title">案件信息如何到达 Connection</h2></div>
+          <span id="overallStatus" class="status-pill status-neutral">正在检查</span>
+        </header>
+        <ol class="chain" aria-label="案件发送链路">
+          <li><span class="step-index">1</span><span><strong>本项目案件库</strong><small id="caseCount">载入中</small></span></li>
+          <li><span class="step-index">2</span><span><strong>业务系统事件</strong><small>服务端签名，不携带 OpenTopia Token</small></span></li>
+          <li><span class="step-index">3</span><span><strong>Connection Webhook</strong><small id="triggerSummary">case.submitted</small></span></li>
+          <li><span class="step-index">4</span><span><strong>Flow 与 Agent</strong><small id="operationSummary">由 OpenTopia 内部授权</small></span></li>
+        </ol>
+        <p class="chain-note"><strong>关键边界：</strong>页面只提交业务案件。OAuth 授权时，OpenTopia 会向本系统登记 Connection 专属回调和签名密钥；本系统随后把 <code>case.submitted</code> 事件投递到该回调。Connection ID、回调地址与密钥都不会进入浏览器表单。</p>
+      </section>
+
+      <div class="work-grid">
+        <section class="panel" aria-labelledby="case-title">
+          <header class="section-heading compact"><div><span class="section-kicker">01 · 案件</span><h2 id="case-title">选择已导入案件</h2></div><span id="caseLoadStatus" class="status-pill status-neutral">载入中</span></header>
+          <div class="panel-body">
+            <label class="field" for="caseSelect"><span>案件</span><select id="caseSelect" disabled><option value="">正在载入案件…</option></select><small>来源：<code>data/synthetic_cases</code></small></label>
+            <div id="caseSummary" class="case-summary skeleton" aria-live="polite">正在读取案件摘要…</div>
+            <details class="details-block"><summary>查看完整案件 JSON</summary><pre id="caseJson">{}</pre></details>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="request-title">
+          <header class="section-heading compact"><div><span class="section-kicker">02 · 发送</span><h2 id="request-title">提交案件事件</h2></div><span id="matchCount" class="status-pill status-neutral">等待订阅</span></header>
+          <form id="dispatchForm" class="panel-body">
+            <div id="configurationAlert" class="alert alert-info" role="status">正在检查 Connection 事件订阅…</div>
+            <label class="field" for="idempotencyKey"><span>幂等键</span><span class="input-action"><input id="idempotencyKey" required autocomplete="off" /><button id="newKey" class="icon-button" type="button" aria-label="生成新幂等键" title="生成新幂等键"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.5-2.6L20 9M4 15l2.4 2.6A7 7 0 0 0 17.9 15"/></svg></button></span><small>相同案件和幂等键会复用同一个 Flow Case；修改测试轮次时生成新键。</small></label>
+            <details class="details-block" open><summary>业务事件预览</summary><pre id="requestPreview">等待案件…</pre></details>
+            <div id="formError" class="field-error" role="alert" hidden></div>
+            <button id="sendButton" class="button button-primary" type="submit" disabled><span class="button-label"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg>手动发送信贷案件事件</span><span class="button-loading" hidden><span class="spinner" aria-hidden="true"></span>正在发送…</span></button>
+          </form>
+        </section>
+      </div>
+
+      <section class="result-card" aria-labelledby="result-title">
+        <header class="section-heading"><div><span class="section-kicker">03 · 结果</span><h2 id="result-title">Flow Case 与运行结果</h2></div><span id="resultStatus" class="status-pill status-neutral">等待发送</span></header>
+        <div id="resultBody" class="result-empty" aria-live="polite">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          <strong>尚未发送案件</strong><span>发送后这里会显示 Case、Run、节点状态和最终输出。</span>
+        </div>
+      </section>
+    </main>
+
+    <script src="/static/opentopia_flow_test.js?v=2" defer></script>
+  </body>
+</html>
